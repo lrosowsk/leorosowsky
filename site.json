@@ -12,7 +12,7 @@
   "projects": [
     {
       "name": "Training Week",
-      "description": "A phone-first workout log for my Hyrox and push/pull/legs split: free-form lifts with last-week hints, runs with pace and compromised level, and progress charts for every exercise.",
+      "description": "A phone-first workout log for any training style: set up your own weekly plan or start from a template, log lifts and cardio, and see progress charts for every exercise.",
       "live": "https://lrosowsk.github.io/leorosowsky/workout/",
       "code": "https://github.com/lrosowsk/leorosowsky/tree/main/workout",
       "year": "2026"
