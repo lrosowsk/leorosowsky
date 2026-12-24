@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family tree</title>
+<meta name="claude:search" content="A family history explorer that lays out many generations as a zoomable tree, a lifespan timeline, a migration path across places and a library of source documents with original text beside its English translation. People add relatives and records, attach scans and import or export GEDCOM files. Deep teal header, white cards, like a genealogy app or ancestry chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111615);--ink:light-dark(#13201d,#e7eeec);--muted:light-dark(#4d5b57,#a9b7b3);
+  --card:light-dark(#f2f5f4,#1b2321);--card2:light-dark(#ffffff,#141b19);--line:light-dark(#d3dbd8,#33403c);
+  --stripe:light-dark(#f7f9f8,#151c1a);--band:#0e3b3c;--band2:#0a2c2d;--onband:#f1f7f6;--onband2:#b9d3d0;
+  --acc:#d4462a;--accsoft:light-dark(#fbe9e5,#3a1d17);--focus:light-dark(#0d6b6d,#6fd0cc);
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;--sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+img{max-width:100%}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.scroll{overflow-x:auto}
+
+/* header */
+.top{background:var(--band);color:var(--onband);padding:14px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));padding-top:max(14px,env(safe-area-inset-top,0px));flex:none}
+.r1{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.ttl h1{font:600 clamp(26px,4vw,38px)/1.05 var(--serif);margin:0}
+.ttl p{margin:4px 0 0;color:var(--onband2);font-size:14px}
+.acts{display:flex;gap:8px;align-items:center;flex:1 1 300px;justify-content:flex-end;max-width:560px}
+.srch{position:relative;flex:1}
+.srch input{width:100%;height:44px;border-radius:10px;border:0;padding:0 14px;background:#ffffff;color:#13201d;font-size:16px}
+.qres{position:absolute;z-index:40;top:48px;left:0;right:0;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);max-height:60vh;overflow:auto;padding:6px}
+.qres button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px}
+.qres button:hover,.qres button:focus-visible{background:var(--card)}
+.qres small{display:block;color:var(--muted);font-size:13px}
+.qres h4{margin:6px 10px 2px;font-size:13px;color:var(--muted);font-weight:600}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);font-weight:600;font-size:15px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.band{background:transparent;border-color:rgba(255,255,255,.35);color:var(--onband)}
+.btn.sm{height:36px;padding:0 12px;font-size:14px}
+.btn.del{color:var(--acc)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:14px 0 10px}
+.stats div{display:flex;align-items:baseline;gap:7px}
+.stats b{font:600 clamp(22px,3vw,30px)/1 var(--serif)}
+.stats span{color:var(--onband2);font-size:14px}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin:0 -4px}
+.tabs button{flex:none;border:0;background:none;color:var(--onband2);font-weight:600;font-size:15px;padding:12px 14px 13px;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:#fff;border-bottom-color:var(--acc)}
+.note{background:var(--band2);color:var(--onband2);font-size:13px;padding:7px max(16px,env(safe-area-inset-left,0px));flex:none}
+.note button{background:none;border:0;color:#fff;text-decoration:underline;padding:2px 4px;font-size:13px}
+
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.view{flex:1;min-height:0;overflow:auto}
+#v-tree{display:flex;flex-direction:column;overflow:hidden}
+.pad{padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto;width:100%}
+h2{font:600 clamp(24px,3vw,32px)/1.1 var(--serif);margin:0 0 6px}
+h3{font:600 20px/1.2 var(--serif);margin:0}
+.lede{color:var(--muted);margin:0 0 18px;max-width:70ch}
+
+/* tree */
+.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.seg{display:inline-flex;background:var(--card);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;height:38px;padding:0 12px;border-radius:8px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--card2);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tbar label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.tbar select,.f select,.f input,.f textarea,.dv-f select,.dv-f input{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px}
+.tbar select{max-width:240px;height:40px}
+.zm{position:absolute;z-index:6;right:12px;bottom:12px;display:flex;gap:4px}
+.zm button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);font-size:18px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.zm button.w{width:auto;padding:0 12px;font-size:14px}
+.vp{position:relative;flex:1;min-height:320px;overflow:hidden;touch-action:none;cursor:grab;background:var(--bg)}
+.vp.drag{cursor:grabbing}
+.cv{position:absolute;left:0;top:0;transform-origin:0 0}
+.cv.anim{transition:transform .35s ease}
+.cv svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.cv path{fill:none;stroke:var(--line);stroke-width:2}
+.cv path.ln{stroke:var(--acc);stroke-width:3}
+.stripe{position:absolute;background:var(--stripe)}
+.card{position:absolute;width:172px;height:68px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);text-align:left;padding:7px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden}
+.card b{font:600 15px/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.card.sp{background:var(--card);border-style:dashed}
+.card.ln{border-color:var(--acc);border-width:2px}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 3px var(--accsoft);background:var(--accsoft)}
+.tg{position:absolute;width:28px;height:28px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);font-size:13px;font-weight:700;color:var(--muted);padding:0;display:grid;place-items:center}
+.tg.more{background:var(--ink);color:var(--bg);border-color:var(--ink);width:auto;min-width:28px;padding:0 7px}
+.ruler{position:absolute;left:0;top:0;bottom:0;width:0;z-index:5;pointer-events:none}
+.ruler div{position:absolute;left:8px;transform:translateY(-50%);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px;line-height:1.25;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.ruler b{display:block;font-weight:600}
+.ruler span{color:var(--muted)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);margin-bottom:8px}
+.empty .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+
+/* timeline */
+.strip{position:relative;height:46px;border-radius:10px;overflow:hidden;margin:4px 0 22px;background:var(--card)}
+.strip div{position:absolute;top:0;bottom:0;color:#fff;font-size:13px;font-weight:600;padding:5px 8px;overflow:hidden;white-space:nowrap;border-right:2px solid var(--bg)}
+.strip small{display:block;font-weight:400;opacity:.85}
+.tl{min-width:960px;position:relative}
+.axis{position:relative;height:26px;margin-left:96px;border-bottom:1px solid var(--line)}
+.axis span{position:absolute;bottom:4px;transform:translateX(-50%);font-size:13px;color:var(--muted)}
+.grow{display:flex;border-bottom:1px solid var(--line)}
+.grow:nth-child(odd){background:var(--stripe)}
+.glab{flex:none;width:96px;padding:6px 8px;font-size:13px;position:sticky;left:0;background:inherit;z-index:2;border-right:1px solid var(--line);background:var(--bg)}
+.grow:nth-child(odd) .glab{background:var(--stripe)}
+.glab b{display:block;font-size:14px}
+.glab span{color:var(--muted)}
+.lanes{position:relative;flex:1;padding:4px 0}
+.grid{position:absolute;inset:0 0 0 96px;pointer-events:none}
+.grid i{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.lane{position:relative;height:28px}
+.bar{position:absolute;top:2px;height:24px;border-radius:6px;border:0;color:#fff;font-size:13px;font-weight:600;text-align:left;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:6px}
+.bar.unk{opacity:.55}
+.bar.liv{border-radius:6px 0 0 6px}
+
+/* places */
+.steps{list-style:none;margin:0 0 32px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.steps li{position:relative;background:var(--card);border-radius:12px;padding:12px 14px}
+.steps li button{all:unset;cursor:pointer;display:block}
+.steps .n{font-size:13px;color:var(--muted)}
+.steps b{display:block;font:600 19px/1.2 var(--serif);margin:2px 0}
+.steps .rg{font-size:14px;color:var(--muted)}
+.steps .yr{font-size:14px;margin-top:6px}
+.steps i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--card2);border-radius:999px;min-height:36px;padding:4px 12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip small{color:inherit;opacity:.7;font-size:13px}
+.ctry{margin-top:28px}
+.ctry h3{display:flex;align-items:center;gap:10px;font-size:24px}
+.ctry h3 i{width:14px;height:14px;border-radius:50%}
+.ctry h3 small{font:500 14px var(--sans);color:var(--muted)}
+.town{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:6px 20px;padding:14px 0;border-bottom:1px solid var(--line)}
+.town b{font-size:17px}
+.town .rg{display:block;font-size:13px;color:var(--muted)}
+.town .ct{font-size:14px;color:var(--muted);margin-top:4px}
+.town .ct strong{color:var(--ink)}
+@media(max-width:600px){.town{grid-template-columns:minmax(0,1fr)}}
+
+/* docs */
+.dv-f{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.dv-f input{flex:1 1 220px}
+.dv-f select{flex:0 1 180px}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-top:16px}
+.doc{text-align:left;border:1.5px solid var(--line);background:var(--card2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.doc:hover{border-color:var(--muted)}
+.doc b{font:600 17px/1.25 var(--serif)}
+.doc .m{font-size:13px;color:var(--muted)}
+.doc p{margin:0;font-size:14.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lang{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--card);color:var(--ink);margin-right:6px}
+.more{display:flex;justify-content:center;margin-top:18px}
+.count{color:var(--muted);font-size:14px}
+
+/* drawer */
+.drawer{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-16px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.dh{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.db{flex:1;overflow:auto;padding:18px 20px calc(40px + env(safe-area-inset-bottom,0px))}
+.db h2{font-size:30px}
+.sub{color:var(--muted);margin:0 0 16px}
+.facts{list-style:none;padding:0;margin:0 0 20px;border-left:2px solid var(--line)}
+.facts li{position:relative;padding:4px 0 12px 18px}
+.facts li::before{content:"";position:absolute;left:-7px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--muted)}
+.facts b{display:block;font-size:14px;color:var(--muted);font-weight:600}
+.sec{margin:22px 0 8px;font:600 14px var(--sans);color:var(--muted)}
+.fam{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px;font-size:14px}
+.fam > span{color:var(--muted);padding-top:8px}
+.rec{display:flex;flex-direction:column;gap:6px}
+.rec button{text-align:left;border:1.5px solid var(--line);background:var(--card2);border-radius:10px;padding:9px 12px}
+.rec small{display:block;color:var(--muted);font-size:13px}
+.acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.txt{white-space:pre-wrap;background:var(--card);border-radius:10px;padding:14px 16px;font-size:16px;line-height:1.6;margin:0}
+.txt.orig{font-family:var(--serif);font-style:italic}
+.kv{display:grid;grid-template-columns:100px minmax(0,1fr);gap:4px 12px;font-size:15px;margin:0 0 16px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.scan{display:block;border:0;padding:0;background:none;margin:0 0 16px;width:100%}
+.scan img{border-radius:10px;border:1px solid var(--line);width:100%;max-height:320px;object-fit:contain;background:var(--card)}
+.notes{white-space:pre-wrap;margin:0}
+
+/* forms */
+.f{display:grid;gap:14px}
+.f label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--muted)}
+.f input,.f select{width:100%}
+.f textarea{width:100%;height:auto;min-height:120px;padding:10px;line-height:1.5;resize:vertical}
+.f .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;margin:0}
+.f legend{font-size:14px;font-weight:600;color:var(--muted);padding:0 6px}
+.f .hint{font-weight:400;font-size:13px}
+.ppl{display:flex;flex-wrap:wrap;gap:6px}
+.ppl .chip button{border:0;background:none;padding:0 0 0 4px;font-size:16px;line-height:1;color:var(--muted)}
+
+/* overlays */
+.menu{position:fixed;z-index:45;top:64px;right:max(16px,env(safe-area-inset-right,0px));width:min(300px,calc(100% - 32px));background:var(--card2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.28);padding:6px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 12px;border-radius:8px;font-size:15px}
+.menu button:hover,.menu button:focus-visible{background:var(--card)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.modal{position:fixed;z-index:60;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.mbox{background:var(--bg);border-radius:16px;padding:20px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:14px}
+.mbox p{margin:0}
+.mbox textarea{width:100%;min-height:200px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:10px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+.mbox input{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
+.mb{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.lightbox{position:fixed;z-index:70;inset:0;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:16px;border:0;width:100%}
+.lightbox img{max-height:92vh;object-fit:contain}
+.toast{position:fixed;z-index:80;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;padding:6px}
+@media(max-width:600px){
+  .stats{gap:4px 18px;margin:10px 0 6px}.ttl p{font-size:13px}
+  .tbar{padding:8px 12px}.tbar select{max-width:none;flex:1 1 140px}.tbar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .ruler div{left:4px;padding:2px 6px;font-size:12px}.ruler span{display:none}
+  .top .ttl p{display:none}.stats b{font-size:20px}.stats span{font-size:13px}.tabs button{padding:10px 12px 11px}
+  .f .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.cv.anim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="r1">
+    <div class="ttl"><h1 id="fam">Family tree</h1><p id="sub">Every generation, record and place in one tree</p></div>
+    <div class="acts">
+      <div class="srch"><input id="q" type="search" placeholder="Search people, places, records" autocomplete="off" aria-label="Search"><div id="qres" class="qres" hidden></div></div>
+      <button id="menuBtn" class="btn band" aria-haspopup="true" aria-expanded="false">Menu</button>
+    </div>
+  </div>
+  <div id="stats" class="stats"></div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-v="tree" aria-selected="true">Tree</button>
+    <button role="tab" data-v="timeline" aria-selected="false">Timeline</button>
+    <button role="tab" data-v="places" aria-selected="false">Places</button>
+    <button role="tab" data-v="documents" aria-selected="false">Documents</button>
+  </nav>
+</header>
+<div id="sample" class="note" hidden>Sample family: fictional people and documents. <button id="nImport">Import your GEDCOM</button> or <button id="nEmpty">start an empty tree</button>.</div>
+<main>
+  <section id="v-tree" class="view">
+    <div class="tbar">
+      <div class="seg" role="group" aria-label="Tree direction"><button id="mDesc" aria-pressed="true">Descendants</button><button id="mAnc" aria-pressed="false">Ancestors</button></div>
+      <label for="tRoot">From</label><select id="tRoot"></select>
+      <label for="tDepth">Show</label><select id="tDepth"><option value="3">3 generations</option><option value="5">5 generations</option><option value="10">10 generations</option><option value="99" selected>All generations</option></select>
+    </div>
+    <div id="vp" class="vp"><div id="cv" class="cv"><div id="stripes"></div><svg id="lines" width="1" height="1"></svg><div id="cards"></div></div><div id="ruler" class="ruler"></div><div class="zm"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="zFit" class="w">Fit</button><button id="zLatest" class="w">Latest</button></div><div id="tEmpty" class="empty" hidden></div></div>
+  </section>
+  <section id="v-timeline" class="view" hidden><div class="pad">
+    <h2>Lives across time</h2>
+    <p class="lede">Each bar is one life, grouped by generation and coloured by country of birth. The band above follows the direct line from the earliest ancestor.</p>
+    <div id="strip" class="strip"></div>
+    <div class="scroll" id="tlwrap"><div id="tl" class="tl"></div></div>
+  </div></section>
+  <section id="v-places" class="view" hidden><div class="pad">
+    <h2>Where the family lived</h2>
+    <p class="lede">The direct line, generation by generation, then every town that appears in a life event or a record.</p>
+    <ol id="steps" class="steps"></ol>
+    <div id="cfilter" class="chips"></div>
+    <div id="places"></div>
+  </div></section>
+  <section id="v-documents" class="view" hidden><div class="pad">
+    <h2>Documents</h2>
+    <p class="lede">Every source behind the tree, with its original wording and an English translation.</p>
+    <div class="dv-f">
+      <input id="dq" type="search" placeholder="Search text, names, places" aria-label="Search documents">
+      <select id="dType" aria-label="Record type"></select>
+      <select id="dCent" aria-label="Century"></select>
+      <select id="dSort" aria-label="Sort"><option value="asc">Oldest first</option><option value="desc">Newest first</option></select>
+      <button id="dAdd" class="btn pri">Add document</button>
+    </div>
+    <div id="dLang" class="chips"></div>
+    <p id="dCount" class="count"></p>
+    <div id="dlist" class="dlist"></div>
+    <div class="more"><button id="dMore" class="btn" hidden>Show more</button></div>
+  </div></section>
+</main>
+
+<aside id="drawer" class="drawer" hidden aria-label="Details">
+  <div class="dh"><button id="dBack" class="btn sm">Back</button><button id="dClose" class="btn sm">Close</button></div>
+  <div id="dBody" class="db"></div>
+</aside>
+
+<div id="menu" class="menu" hidden role="menu">
+  <button data-a="addPerson">Add a person</button>
+  <button data-a="addDoc">Add a document</button>
+  <hr>
+  <button data-a="importGed">Import GEDCOM file</button>
+  <button data-a="exportGed">Export GEDCOM</button>
+  <button data-a="backup">Back up everything (JSON)</button>
+  <button data-a="restore">Restore a backup</button>
+  <hr>
+  <button data-a="rename">Rename family</button>
+  <button data-a="sample">Load the sample family</button>
+  <button data-a="empty">Start an empty tree</button>
+</div>
+
+<div id="modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mMsg">
+  <p id="mMsg"></p><input id="mInput" hidden aria-label="Value"><textarea id="mText" hidden readonly aria-label="File contents"></textarea>
+  <div class="mb"><button id="mCancel" class="btn">Cancel</button><button id="mOk" class="btn pri">OK</button></div>
+</div></div>
+<button id="lightbox" class="lightbox" hidden aria-label="Close image"><img id="lbImg" alt=""></button>
+<div id="toast" class="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" hidden>Undo</button></div>
+<input type="file" id="fGed" accept=".ged,.gedcom,text/plain" hidden>
+<input type="file" id="fJson" accept=".json,application/json" hidden>
+<input type="file" id="fImg" accept="image/*" hidden>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yearOf=d=>{const m=String(d||'').match(/(?:^|\D)(1[0-9]{3}|20[0-9]{2})(?!\d)/);return m?+m[1]:null};
+const parts=pl=>String(pl||'').split(',').map(s=>s.trim()).filter(Boolean);
+const country=pl=>{const a=parts(pl);return a.length?a[a.length-1]:''};
+const town=pl=>parts(pl)[0]||'';
+const region=pl=>parts(pl).slice(1).join(', ');
+const NOW=new Date().getFullYear();
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const GM={JAN:'Jan',FEB:'Feb',MAR:'Mar',APR:'Apr',MAY:'May',JUN:'Jun',JUL:'Jul',AUG:'Aug',SEP:'Sep',OCT:'Oct',NOV:'Nov',DEC:'Dec',ABT:'about',BEF:'before',AFT:'after',BET:'between',AND:'and',EST:'estimated',CAL:'calculated',FROM:'from',TO:'to'};
+const fmtDate=d=>String(d||'').replace(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|ABT|BEF|AFT|BET|AND|EST|CAL|FROM|TO)\b/g,m=>GM[m]);
+const PAL=['#2c6fb0','#7048a8','#a8650f','#237a4b','#b03a6c','#227f92','#7a5a2e','#4655b0','#8f3f2a','#3f7a7a'];
+
+/* ---------- state ---------- */
+let D={meta:{name:'',sample:false},people:{},docs:{}};
+let X={kids:{},docsBy:{},gen:{},maxGen:0,colors:{},line:[],founder:null};
+const by=p=>yearOf(p?.birth?.date), dy=p=>yearOf(p?.death?.date);
+const living=p=>!p.death?.date&&(p.living||((by(p)??0)>NOW-100));
+const nm=p=>p?([p.given,p.surname].filter(Boolean).join(' ')||'Unnamed'):'Unknown';
+const life=p=>{const b=by(p),d=dy(p);if(b&&d)return b+'–'+d;if(b)return living(p)?'b. '+b:b+'–?';if(d)return 'd. '+d;return ''};
+const col=c=>X.colors[c]||'#6b7774';
+const pcol=p=>col(country(p.birth?.place||p.death?.place));
+
+function reindex(){
+  const P=D.people,ids=Object.keys(P),kids={},docsBy={};
+  ids.forEach(i=>{kids[i]=[];docsBy[i]=[];P[i].spouses=(P[i].spouses||[]).filter(s=>P[s.id])});
+  ids.forEach(i=>{const p=P[i];if(p.father&&!P[p.father])p.father=null;if(p.mother&&!P[p.mother])p.mother=null;[p.father,p.mother].forEach(f=>{if(f)kids[f].push(i)})});
+  for(const k in kids)kids[k].sort((a,b)=>(by(P[a])??9999)-(by(P[b])??9999));
+  Object.values(D.docs).forEach(d=>{d.year=yearOf(d.date);d.people=(d.people||[]).filter(x=>P[x]);d.people.forEach(x=>docsBy[x].push(d.id))});
+  for(const k in docsBy)docsBy[k].sort((a,b)=>(D.docs[a].year??9999)-(D.docs[b].year??9999));
+  const g={};ids.forEach(i=>g[i]=1);
+  for(let it=0;it<120;it++){let ch=false;for(const i of ids){const p=P[i];let v=g[i];const par=[p.father,p.mother].filter(Boolean);
+    if(par.length)v=Math.max(...par.map(x=>g[x]))+1;else for(const s of p.spouses)v=Math.max(v,g[s.id]);
+    if(v>g[i]&&v<300){g[i]=v;ch=true}}if(!ch)break}
+  const first={};
+  ids.forEach(i=>{const p=P[i];const c=country(p.birth?.place||p.death?.place);const y=by(p)??dy(p)??9999;if(c&&(first[c]==null||y<first[c]))first[c]=y});
+  Object.values(D.docs).forEach(d=>{const c=country(d.place);if(c&&first[c]==null)first[c]=d.year??9999});
+  const colors={};Object.keys(first).sort((a,b)=>first[a]-first[b]).forEach((c,i)=>colors[c]=PAL[i%PAL.length]);
+  const below={};const depth=(i,seen=new Set())=>{if(below[i]!=null)return below[i];if(seen.has(i))return 0;seen.add(i);let m=0;for(const k of kids[i])m=Math.max(m,1+depth(k,seen));return below[i]=m};
+  ids.forEach(i=>depth(i));
+  let founder=null;ids.filter(i=>!P[i].father&&!P[i].mother).forEach(i=>{if(!founder||below[i]>below[founder]||(below[i]===below[founder]&&P[i].sex==='M'&&P[founder].sex!=='M'))founder=i});
+  const line=[];let cur=founder;const seen=new Set();
+  while(cur&&!seen.has(cur)){seen.add(cur);line.push(cur);let nx=null;for(const k of kids[cur])if(!nx||below[k]>below[nx])nx=k;cur=nx}
+  X={kids,docsBy,gen:g,maxGen:ids.length?Math.max(...ids.map(i=>g[i])):0,colors,line,founder,below};
+}
+
+/* ---------- storage ---------- */
+const DB={db:null,
+  open(){return new Promise(res=>{try{const r=indexedDB.open('family-tree',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}})},
+  get(k){return new Promise(res=>{if(!this.db)return res(null);try{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)}catch(e){res(null)}})},
+  put(k,v){return new Promise(res=>{if(!this.db)return res(false);try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}})}};
+let saveT=null,warned=false;
+function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{const ok=await DB.put('data',JSON.stringify(D));if(!ok&&!warned){warned=true;toast("This browser can't save changes. Use Menu → Back up to keep them.")}},300)}
+const pref={get(k,d){try{return localStorage.getItem('ft-'+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem('ft-'+k,v)}catch(e){}}};
+
+/* undo */
+const undoStack=[];
+function snap(){undoStack.push(JSON.stringify(D));if(undoStack.length>15)undoStack.shift()}
+function undo(){const s=undoStack.pop();if(!s)return;D=JSON.parse(s);commit(false);closeDrawer();toast('Undone')}
+function commit(keepTree=true){reindex();save();renderAll(keepTree)}
+
+/* toast */
+let toastT=null;
+function toast(msg,canUndo=false){$('tMsg').textContent=msg;$('tUndo').hidden=!canUndo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,canUndo?7000:3500)}
+$('tUndo').onclick=()=>{$('toast').hidden=true;undo()};
+
+/* modal */
+function ask(msg,{ok='OK',cancel='Cancel',input=null,text=null}={}){
+  return new Promise(res=>{
+    $('mMsg').textContent=msg;$('mOk').textContent=ok;$('mCancel').textContent=cancel;$('mCancel').hidden=cancel===null;
+    const inp=$('mInput'),ta=$('mText');inp.hidden=input===null;ta.hidden=text===null;
+    if(input!==null)inp.value=input;if(text!==null)ta.value=text;
+    $('modal').hidden=false;(input!==null?inp:$('mOk')).focus();
+    const done=v=>{$('modal').hidden=true;$('mOk').onclick=$('mCancel').onclick=null;inp.onkeydown=null;res(v)};
+    $('mOk').onclick=()=>done(input!==null?inp.value:true);$('mCancel').onclick=()=>done(input!==null?null:false);
+    inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value)};
+  })}
+
+/* files out */
+const sandboxed=!!window.claude||/claude/.test(location.hostname)||location.origin==='null';
+async function giveFile(name,text,mime){
+  if(!sandboxed){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Saved '+name);return}catch(e){}}
+  const r=await ask('This viewer blocks downloads. Copy the contents and save them as '+name+'.',{ok:'Copy',cancel:'Close',text});
+  if(r){try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){$('mText').select();toast('Select the text and copy it')}}
+}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  const fam=D.meta.name||'Family tree';$('fam').textContent=fam;document.title=fam;
+  $('sample').hidden=!D.meta.sample;
+  const ps=Object.values(D.people),ds=Object.values(D.docs);
+  const langs=new Set(ds.map(d=>d.lang).filter(Boolean));
+  const ys=[...ps.map(by),...ps.map(dy),...ds.map(d=>d.year)].filter(Boolean);
+  const span=ys.length?Math.min(...ys)+'–'+Math.max(...ys):'';
+  $('sub').textContent=ps.length?`${new Set(ps.map(p=>town(p.birth?.place)).filter(Boolean)).size} towns in ${new Set(ps.map(p=>country(p.birth?.place)).filter(Boolean)).size} countries${span?', '+span:''}`:'Add people or import a GEDCOM file to begin';
+  const st=[[X.maxGen,'generations'],[ps.length.toLocaleString(),'people'],[ds.length.toLocaleString(),'documents'],[langs.size,langs.size===1?'language':'languages']];
+  $('stats').innerHTML=ps.length?st.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join(''):'';
+}
+
+/* ---------- tree ---------- */
+const CW=172,CH=68,SG=8,GX=26,RH=128;
+const T={mode:pref.get('mode','desc'),root:null,depth:99,collapsed:new Set(),opened:new Set(),s:1,tx:0,ty:0,sel:null,pos:{},rows:[],w:0,h:0};
+function buildDesc(id,depth,seen){
+  if(seen.has(id))return null;seen.add(id);
+  const p=D.people[id],sp=p.spouses.map(s=>s.id);
+  const u={id,cards:[id,...sp],depth,kids:[],hidden:0};
+  const ks=X.kids[id]||[];
+  if(ks.length){const hide=T.collapsed.has(id)||(depth+1>=T.depth&&!T.opened.has(id));
+    if(hide)u.hidden=ks.length;else for(const k of ks){const c=buildDesc(k,depth+1,seen);if(c)u.kids.push(c)}}
+  return measure(u);
+}
+function buildAnc(id,depth,seen){
+  if(seen.has(id))return null;seen.add(id);
+  const p=D.people[id],u={id,cards:[id],depth,kids:[],hidden:0};
+  const ps=[p.father,p.mother].filter(Boolean);
+  if(ps.length){const hide=T.collapsed.has(id)||(depth+1>=T.depth&&!T.opened.has(id));
+    if(hide)u.hidden=ps.length;else for(const k of ps){const c=buildAnc(k,depth+1,seen);if(c)u.kids.push(c)}}
+  return measure(u);
+}
+function measure(u){u.w=u.cards.length*CW+(u.cards.length-1)*SG;u.kw=u.kids.reduce((a,c)=>a+c.sw,0)+GX*Math.max(0,u.kids.length-1);u.sw=Math.max(u.w,u.kw);return u}
+function place(u,x0){
+  let cx=x0+(u.sw-u.kw)/2;for(const c of u.kids){place(c,cx);cx+=c.sw+GX}
+  const off=(T.mode==='desc'&&u.cards.length>1)?CW+SG/2:CW/2;
+  if(u.kids.length){const a=u.kids[0],b=u.kids[u.kids.length-1];const mid=(a.x+CW/2+b.x+CW/2)/2;u.x=Math.min(Math.max(mid-off,x0),x0+u.sw-u.w)}
+  else u.x=x0+(u.sw-u.w)/2;
+}
+function defaultRoot(){
+  if(T.mode==='desc')return X.founder;
+  const ids=Object.keys(D.people);let best=null;
+  const anc=i=>{let n=0,st=[i],seen=new Set();while(st.length){const c=st.pop();if(seen.has(c))continue;seen.add(c);const p=D.people[c];[p.father,p.mother].forEach(x=>{if(x){n++;st.push(x)}})}return n};
+  const last=X.line[X.line.length-1];if(last)return last;
+  ids.forEach(i=>{if(!best||anc(i)>anc(best))best=i});return best;
+}
+function lineageSet(id){const s=new Set();if(!id)return s;const st=[id];while(st.length){const c=st.pop();if(s.has(c)||!D.people[c])continue;s.add(c);const p=D.people[c];if(T.mode==='desc'){if(p.father)st.push(p.father);if(p.mother)st.push(p.mother)}else X.kids[c].forEach(k=>st.push(k))}return s}
+function renderRootSelect(){
+  const P=D.people;let ids=Object.keys(P);
+  ids=T.mode==='desc'?ids.filter(i=>X.kids[i].length):ids.filter(i=>P[i].father||P[i].mother);
+  ids.sort((a,b)=>(X.gen[a]-X.gen[b])||((by(P[a])??0)-(by(P[b])??0)));
+  if(T.root&&!ids.includes(T.root)&&P[T.root])ids.unshift(T.root);
+  $('tRoot').innerHTML=ids.map(i=>`<option value="${esc(i)}">Gen ${X.gen[i]} · ${esc(nm(P[i]))}${life(P[i])?' ('+esc(life(P[i]))+')':''}</option>`).join('');
+  $('tRoot').value=T.root||'';
+}
+function renderTree(keep){
+  const P=D.people;const has=Object.keys(P).length;
+  $('tEmpty').hidden=!!has;$('cv').hidden=!has;$('ruler').hidden=!has;
+  if(!has){$('tEmpty').innerHTML='<h3>No one in the tree yet</h3><p>Add the first person, import a GEDCOM file from your genealogy site, or explore the sample family.</p><div class="row"><button class="btn pri" data-a="addPerson">Add a person</button><button class="btn" data-a="importGed">Import GEDCOM</button><button class="btn" data-a="sample">Load sample</button></div>';return}
+  if(!T.root||!P[T.root])T.root=defaultRoot()||Object.keys(P)[0];
+  $('mDesc').setAttribute('aria-pressed',T.mode==='desc');$('mAnc').setAttribute('aria-pressed',T.mode==='anc');
+  renderRootSelect();
+  const root=T.mode==='desc'?buildDesc(T.root,0,new Set()):buildAnc(T.root,0,new Set());
+  place(root,0);
+  const units=[];const walk=u=>{units.push(u);u.kids.forEach(walk)};walk(root);
+  const maxD=Math.max(...units.map(u=>u.depth));
+  const Y=d=>(T.mode==='desc'?d:maxD-d)*RH+40;
+  T.pos={};units.forEach(u=>{u.y=Y(u.depth);u.cards.forEach((c,i)=>{if(!T.pos[c])T.pos[c]={x:u.x+i*(CW+SG),y:u.y}})});
+  const ln=lineageSet(T.sel);if(!T.sel&&T.mode==='desc')X.line.forEach(i=>ln.add(i));
+  let cards='',paths='',tg='';
+  units.forEach(u=>{
+    u.cards.forEach((c,i)=>{const p=P[c],x=u.x+i*(CW+SG);const pl=town(p.birth?.place)||town(p.death?.place);
+      cards+=`<button class="card${i?' sp':''}${ln.has(c)&&i===0?' ln':''}${T.sel===c?' sel':''}" data-id="${esc(c)}" style="left:${x}px;top:${u.y}px" aria-label="${esc(nm(p))} ${esc(life(p))}"><b>${esc(nm(p))}</b><span>${esc(life(p)||'dates unknown')}</span><span><i style="background:${pcol(p)}"></i>${esc(pl||'place unknown')}</span></button>`});
+    const n=u.kids.length+u.hidden;
+    u.kids.forEach(c=>{
+      let ax,ay,bx,by2;
+      if(T.mode==='desc'){const ch=P[c.id];const j=u.cards.findIndex((s,k)=>k>0&&(ch.father===s||ch.mother===s));ax=j>0?(u.x+CW/2+u.x+j*(CW+SG)+CW/2)/2:u.x+CW/2;ay=u.y+CH;bx=c.x+CW/2;by2=c.y}
+      else{ax=c.x+CW/2;ay=c.y+CH;bx=u.x+CW/2;by2=u.y}
+      const my=ay+(by2-ay)/2;const on=ln.has(c.id)&&ln.has(u.id);
+      paths+=`<path class="${on?'ln':''}" d="M${ax} ${ay}V${my}H${bx}V${by2}"/>`});
+    if(n){const ax=(T.mode==='desc'&&u.cards.length>1)?u.x+CW+SG/2:u.x+CW/2;const ty=T.mode==='desc'?u.y+CH+6:u.y-34;
+      tg+=`<button class="tg${u.hidden?' more':''}" data-t="${esc(u.id)}" style="left:${ax-14}px;top:${ty}px" aria-label="${u.hidden?'Show':'Hide'} ${n} ${T.mode==='desc'?'children':'parents'}">${u.hidden?'+'+u.hidden:'−'}</button>`}
+  });
+  const W=root.sw,H=(maxD+1)*RH+40;T.w=W;T.h=H;
+  const rows=[];for(let d=0;d<=maxD;d++){const us=units.filter(u=>u.depth===d);const ys=us.map(u=>by(P[u.id])).filter(Boolean);rows.push({y:Y(d),g:X.gen[T.root]+(T.mode==='desc'?d:-d),yr:ys.length?Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):''):''})}
+  T.rows=rows;
+  $('stripes').innerHTML=rows.map((r,i)=>i%2?'':`<div class="stripe" style="left:-4000px;width:${W+8000}px;top:${r.y-30}px;height:${RH}px"></div>`).join('');
+  $('cards').innerHTML=cards+tg;
+  const svg=$('lines');svg.setAttribute('width',W);svg.setAttribute('height',H);svg.innerHTML=paths;
+  if(!keep)fitInitial();else apply();
+}
+function vpSize(){const r=$('vp').getBoundingClientRect();return{w:r.width,h:r.height}}
+function apply(){$('cv').style.transform=`translate(${T.tx}px,${T.ty}px) scale(${T.s})`;
+  $('ruler').innerHTML=T.rows.map(r=>{const y=(r.y+CH/2)*T.s+T.ty;return y<-20||y>vpSize().h+20?'':`<div style="top:${y}px"><b>Gen ${r.g}</b>${r.yr?`<span>${esc(r.yr)}</span>`:''}</div>`}).join('')}
+function fit(){const {w,h}=vpSize();T.s=Math.max(.1,Math.min(1.1,(w-130)/(T.w+40),(h-20)/(T.h+20)));T.tx=110+((w-130)-T.w*T.s)/2;T.ty=10;apply()}
+function fitInitial(){const {w,h}=vpSize();const fs=Math.min((w-130)/(T.w+40),(h-20)/(T.h+20));
+  if(fs>=.6)return fit();T.s=w<600?.62:.8;const p=T.pos[T.root];
+  if(T.mode==='desc'){T.tx=w/2-(p.x+CW/2)*T.s+40;T.ty=10}else{T.tx=w/2-(p.x+CW/2)*T.s+40;T.ty=h-(p.y+CH)*T.s-76}apply()}
+function centerOn(id,anim=true){const p=T.pos[id];if(!p)return false;const {w,h}=vpSize();if(T.s<.5)T.s=.8;T.tx=w/2-(p.x+CW/2)*T.s+30;T.ty=h/2-(p.y+CH/2)*T.s;
+  if(anim){$('cv').classList.add('anim');setTimeout(()=>$('cv').classList.remove('anim'),400)}apply();return true}
+function zoomAt(f,px,py){const ns=Math.min(2.4,Math.max(.1,T.s*f));T.tx=px-(px-T.tx)*ns/T.s;T.ty=py-(py-T.ty)*ns/T.s;T.s=ns;apply()}
+function showInTree(id){
+  setView('tree');
+  T.sel=id;
+  const inTree=()=>!!T.pos[id];
+  renderTree(true);
+  if(!inTree()){T.collapsed.clear();T.depth=99;$('tDepth').value='99';renderTree(true)}
+  if(!inTree()){let c=id,seen=new Set();while(c&&!seen.has(c)){seen.add(c);const p=D.people[c];const nx=p.father||p.mother;if(!nx)break;c=nx}T.mode='desc';T.root=c;renderTree(true)}
+  if(!inTree()){const sp=D.people[id].spouses[0]?.id;if(sp){T.root=sp;let c=sp,seen=new Set();while(c&&!seen.has(c)){seen.add(c);const p=D.people[c];const nx=p.father||p.mother;if(!nx)break;c=nx}T.root=c;renderTree(true)}}
+  requestAnimationFrame(()=>centerOn(id));
+}
+/* pan / zoom */
+{
+  const vp=$('vp');const pts=new Map();let moved=false,start=null,pinch=null;
+  vp.addEventListener('pointerdown',e=>{if(e.target.closest('.tg,.zm,.empty'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+    start={x:e.clientX,y:e.clientY,tx:T.tx,ty:T.ty};if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:T.s}}});
+  vp.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const r=vp.getBoundingClientRect();const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch.s*d/pinch.d/T.s,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);moved=true;return}
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;if(!moved&&Math.abs(dx)+Math.abs(dy)>5){moved=true;vp.classList.add('drag');try{vp.setPointerCapture(e.pointerId)}catch(er){}}
+    if(moved){T.tx=start.tx+dx;T.ty=start.ty+dy;apply()}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===1){const p=[...pts.values()][0];start={x:p.x,y:p.y,tx:T.tx,ty:T.ty}}if(!pts.size)vp.classList.remove('drag')};
+  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+  vp.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;return}
+    const t=e.target.closest('.tg');if(t){const id=t.dataset.t;const hidden=t.classList.contains('more');if(hidden){T.collapsed.delete(id);T.opened.add(id)}else{T.collapsed.add(id);T.opened.delete(id)}renderTree(true);return}
+    const c=e.target.closest('.card');if(c){T.sel=c.dataset.id;renderTree(true);openPerson(c.dataset.id)}},true);
+  vp.addEventListener('wheel',e=>{e.preventDefault();const r=vp.getBoundingClientRect();
+    if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);
+    else{T.tx-=e.deltaX;T.ty-=e.deltaY;apply()}},{passive:false});
+  vp.tabIndex=0;vp.setAttribute('aria-label','Family tree chart. Arrow keys pan, plus and minus zoom.');
+  vp.addEventListener('keydown',e=>{const k=e.key,st=60;if(k==='ArrowLeft')T.tx+=st;else if(k==='ArrowRight')T.tx-=st;else if(k==='ArrowUp')T.ty+=st;else if(k==='ArrowDown')T.ty-=st;else if(k==='+'||k==='='){const {w,h}=vpSize();zoomAt(1.2,w/2,h/2);return}else if(k==='-'){const {w,h}=vpSize();zoomAt(1/1.2,w/2,h/2);return}else return;e.preventDefault();apply()});
+  $('zIn').onclick=()=>{const {w,h}=vpSize();zoomAt(1.25,w/2,h/2)};
+  $('zOut').onclick=()=>{const {w,h}=vpSize();zoomAt(.8,w/2,h/2)};
+  $('zFit').onclick=fit;
+  $('zLatest').onclick=()=>{const ids=Object.keys(T.pos);if(!ids.length)return;let best=ids[0];ids.forEach(i=>{if(T.pos[i].y>T.pos[best].y||(T.pos[i].y===T.pos[best].y&&(by(D.people[i])??0)>(by(D.people[best])??0)))best=i});if(T.mode==='anc')best=ids.reduce((a,i)=>T.pos[i].y<T.pos[a].y?i:a,ids[0]);centerOn(best)};
+  $('mDesc').onclick=()=>{if(T.mode==='desc')return;T.mode='desc';pref.set('mode','desc');T.root=null;T.collapsed.clear();T.opened.clear();renderTree(false)};
+  $('mAnc').onclick=()=>{if(T.mode==='anc')return;T.mode='anc';pref.set('mode','anc');T.root=T.sel&&(D.people[T.sel]?.father||D.people[T.sel]?.mother)?T.sel:null;T.collapsed.clear();T.opened.clear();renderTree(false)};
+  $('tRoot').onchange=()=>{T.root=$('tRoot').value;T.collapsed.clear();T.opened.clear();renderTree(false)};
+  $('tDepth').onchange=()=>{T.depth=+$('tDepth').value;T.opened.clear();renderTree(false)};
+  const roV=new ResizeObserver(()=>{if(!$('v-tree').hidden)apply()});roV.observe(vp);
+}
+
+/* ---------- timeline ---------- */
+function renderTimeline(){
+  const P=D.people,ps=Object.values(P).filter(p=>by(p)||dy(p));
+  if(!ps.length){$('strip').innerHTML='';$('tl').innerHTML='<div class="empty"><h3>No dates yet</h3><p>Add birth or death dates to see lives on the timeline.</p></div>';return}
+  const ys=ps.flatMap(p=>[by(p),dy(p)]).filter(Boolean);
+  const y0=Math.floor(Math.min(...ys)/50)*50,y1=Math.max(NOW,...ys)+5;const pc=y=>(y-y0)/(y1-y0)*100;
+  // strip
+  const segs=[];X.line.forEach((id,i)=>{const p=P[id],c=country(p.birth?.place),s=by(p);if(!c||!s)return;const l=segs[segs.length-1];if(l&&l.c===c)return;if(l)l.e=s;segs.push({c,s,e:null,g:X.gen[id]})});
+  if(segs.length)segs[segs.length-1].e=NOW;
+  $('strip').innerHTML=segs.map(s=>`<div style="left:${pc(s.s)}%;width:${pc(s.e)-pc(s.s)}%;background:${col(s.c)}" title="${esc(s.c)} ${s.s}–${s.e===NOW?'today':s.e}">${esc(s.c)}<small>from ${s.s}</small></div>`).join('');
+  $('strip').style.marginLeft='0';
+  const step=(y1-y0)>300?50:25;const ticks=[];for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step)ticks.push(y);
+  const gens={};ps.forEach(p=>{const g=X.gen[p.id];(gens[g]=gens[g]||[]).push(p)});
+  let rows='';
+  Object.keys(gens).map(Number).sort((a,b)=>a-b).forEach(g=>{
+    const list=gens[g].sort((a,b)=>(by(a)??dy(a))-(by(b)??dy(b)));const lanes=[];
+    list.forEach(p=>{const s=by(p)??(dy(p)-50),liv=living(p),e=dy(p)??(liv?NOW:s+50);const unk=!dy(p)&&!liv||!by(p);
+      let L=lanes.find(l=>l.end+((y1-y0)*.07)<s);if(!L){L={end:-1e9,h:''};lanes.push(L)}L.end=Math.max(e,s+(y1-y0)*.05);
+      L.h+=`<button class="bar${unk?' unk':''}${liv?' liv':''}" data-id="${esc(p.id)}" style="left:${pc(s)}%;width:${Math.max(.6,pc(e)-pc(s))}%;background:${pcol(p)}" title="${esc(nm(p))} ${esc(life(p))}">${esc(nm(p))}</button>`});
+    const yrs=list.map(by).filter(Boolean);
+    rows+=`<div class="grow"><div class="glab"><b>Gen ${g}</b><span>${yrs.length?Math.min(...yrs)+(Math.max(...yrs)>Math.min(...yrs)?'–'+String(Math.max(...yrs)).slice(-2):''):''}</span></div><div class="lanes">${lanes.map(l=>`<div class="lane">${l.h}</div>`).join('')}</div></div>`});
+  $('tl').innerHTML=`<div class="axis">${ticks.map(y=>`<span style="left:${pc(y)}%">${y}</span>`).join('')}</div><div class="grid">${ticks.map(y=>`<i style="left:${pc(y)}%"></i>`).join('')}</div>${rows}`;
+}
+$('tl').onclick=e=>{const b=e.target.closest('.bar');if(b)openPerson(b.dataset.id)};
+
+/* ---------- places ---------- */
+let placeFilter='';
+function placeIndex(){
+  const I={};const add=(pl,k,id,y)=>{if(!pl)return;const o=I[pl]=I[pl]||{pl,b:new Set(),d:new Set(),m:0,docs:0,ys:[]};if(k==='b')o.b.add(id);if(k==='d')o.d.add(id);if(k==='m')o.m++;if(k==='doc')o.docs++;if(y)o.ys.push(y)};
+  Object.values(D.people).forEach(p=>{add(p.birth?.place,'b',p.id,by(p));add(p.death?.place,'d',p.id,dy(p));p.spouses.forEach(s=>{if(p.id<s.id)add(s.place,'m',p.id,yearOf(s.date))})});
+  Object.values(D.docs).forEach(d=>add(d.place,'doc',d.id,d.year));
+  return I;
+}
+function renderPlaces(){
+  const P=D.people;
+  const steps=[];X.line.forEach(id=>{const p=P[id],pl=p.birth?.place;if(!pl)return;const l=steps[steps.length-1];if(l&&l.pl===pl){l.g2=X.gen[id];l.y2=by(p)||l.y2;l.ids.push(id);return}steps.push({pl,g1:X.gen[id],g2:X.gen[id],y1:by(p),y2:by(p),ids:[id]})});
+  $('steps').innerHTML=steps.length?steps.map(s=>`<li><button data-id="${esc(s.ids[0])}"><span class="n">${s.g1===s.g2?'Generation '+s.g1:'Generations '+s.g1+'–'+s.g2}</span><b>${esc(town(s.pl))}</b><span class="rg"><i style="background:${col(country(s.pl))}"></i>${esc(region(s.pl))}</span><div class="yr">Born ${s.y1??'?'}${s.y2&&s.y2!==s.y1?'–'+s.y2:''}</div></button></li>`).join(''):'';
+  const I=placeIndex();const byC={};Object.values(I).forEach(o=>{const c=country(o.pl)||'Unknown';(byC[c]=byC[c]||[]).push(o)});
+  const cs=Object.keys(byC).sort((a,b)=>Math.min(...byC[a].flatMap(o=>o.ys),9999)-Math.min(...byC[b].flatMap(o=>o.ys),9999));
+  $('cfilter').innerHTML=cs.length>1?[`<button class="chip" data-c="" aria-pressed="${!placeFilter}">All countries</button>`,...cs.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${placeFilter===c}"><i style="background:${col(c)}"></i>${esc(c)} <small>${byC[c].length}</small></button>`)].join(''):'';
+  $('places').innerHTML=cs.filter(c=>!placeFilter||c===placeFilter).map(c=>{
+    const towns=byC[c].sort((a,b)=>Math.min(...a.ys,9999)-Math.min(...b.ys,9999));
+    const n=towns.reduce((a,o)=>a+o.b.size,0);
+    return `<section class="ctry"><h3><i style="background:${col(c)}"></i>${esc(c)}<small>${towns.length} ${towns.length===1?'place':'places'} · ${n} born here</small></h3>${towns.map(o=>{
+      const ppl=[...new Set([...o.b,...o.d])];const ys=o.ys.length?Math.min(...o.ys)+(Math.max(...o.ys)>Math.min(...o.ys)?'–'+Math.max(...o.ys):''):'';
+      return `<div class="town"><div><b>${esc(town(o.pl))}</b><span class="rg">${esc(region(o.pl))}</span><div class="ct">${ys?`<strong>${ys}</strong> · `:''}${o.b.size} births · ${o.d.size} deaths${o.m?` · ${o.m} marriages`:''}${o.docs?` · <a href="#documents" data-pl="${esc(o.pl)}">${o.docs} records</a>`:''}</div></div><div class="chips">${ppl.slice(0,8).map(i=>`<button class="chip" data-id="${esc(i)}">${esc(nm(P[i]))} <small>${esc(life(P[i]))}</small></button>`).join('')}${ppl.length>8?`<span class="count">and ${ppl.length-8} more</span>`:''}</div></div>`}).join('')}</section>`}).join('')||'<div class="empty"><h3>No places yet</h3><p>Places come from births, deaths, marriages and documents.</p></div>';
+}
+$('v-places').onclick=e=>{const c=e.target.closest('[data-c]');if(c){placeFilter=c.dataset.c;renderPlaces();return}
+  const a=e.target.closest('[data-pl]');if(a){e.preventDefault();DV.q=a.dataset.pl;$('dq').value=DV.q;DV.limit=30;setView('documents');return}
+  const b=e.target.closest('[data-id]');if(b)openPerson(b.dataset.id)};
+
+/* ---------- documents ---------- */
+const DV={q:'',lang:'',type:'',cent:'',sort:'asc',limit:30};
+const docText=d=>[d.title,d.place,d.original,d.translation,d.repo,d.type,d.lang,...(d.people||[]).map(i=>nm(D.people[i]))].join(' ').toLowerCase();
+function renderDocs(){
+  const all=Object.values(D.docs);
+  const types=[...new Set(all.map(d=>d.type).filter(Boolean))].sort();
+  const cents=[...new Set(all.map(d=>d.year&&Math.floor(d.year/100)).filter(Boolean))].sort((a,b)=>a-b);
+  $('dType').innerHTML=`<option value="">All record types</option>`+types.map(t=>`<option${DV.type===t?' selected':''}>${esc(t)}</option>`).join('');
+  $('dCent').innerHTML=`<option value="">All centuries</option>`+cents.map(c=>`<option value="${c}"${String(DV.cent)===String(c)?' selected':''}>${c}00s</option>`).join('');
+  const langs={};all.forEach(d=>{if(d.lang)langs[d.lang]=(langs[d.lang]||0)+1});
+  $('dLang').innerHTML=Object.keys(langs).length>1?[`<button class="chip" data-l="" aria-pressed="${!DV.lang}">All languages</button>`,...Object.keys(langs).sort((a,b)=>langs[b]-langs[a]).map(l=>`<button class="chip" data-l="${esc(l)}" aria-pressed="${DV.lang===l}">${esc(l)} <small>${langs[l]}</small></button>`)].join(''):'';
+  const q=DV.q.trim().toLowerCase();
+  let L=all.filter(d=>(!DV.lang||d.lang===DV.lang)&&(!DV.type||d.type===DV.type)&&(!DV.cent||Math.floor((d.year||0)/100)===+DV.cent)&&(!q||q.split(/\s+/).every(w=>docText(d).includes(w))));
+  L.sort((a,b)=>DV.sort==='asc'?(a.year??9999)-(b.year??9999):(b.year??0)-(a.year??0));
+  $('dCount').textContent=all.length?`${L.length.toLocaleString()} of ${all.length.toLocaleString()} documents`:'';
+  $('dlist').innerHTML=L.slice(0,DV.limit).map(d=>{const ppl=(d.people||[]).map(i=>nm(D.people[i]));
+    return `<button class="doc" data-d="${esc(d.id)}"><b>${esc(d.title||'Untitled document')}</b><span class="m">${d.lang?`<span class="lang">${esc(d.lang)}</span>`:''}${esc([fmtDate(d.date),town(d.place)].filter(Boolean).join(' · '))}</span><p>${esc(d.translation||d.original||d.notes||'')}</p>${ppl.length?`<span class="m">${esc(ppl.slice(0,4).join(', '))}${ppl.length>4?' and '+(ppl.length-4)+' more':''}</span>`:''}</button>`}).join('')||(all.length?'<div class="empty"><h3>No matches</h3><p>Try fewer words or clear a filter.</p></div>':'<div class="empty"><h3>No documents yet</h3><p>Add a record: its original text, a translation, a scan and the people it names.</p></div>');
+  $('dMore').hidden=L.length<=DV.limit;$('dMore').textContent=`Show ${Math.min(30,L.length-DV.limit)} more`;
+}
+$('dq').oninput=()=>{DV.q=$('dq').value;DV.limit=30;renderDocs()};
+$('dType').onchange=()=>{DV.type=$('dType').value;DV.limit=30;renderDocs()};
+$('dCent').onchange=()=>{DV.cent=$('dCent').value;DV.limit=30;renderDocs()};
+$('dSort').onchange=()=>{DV.sort=$('dSort').value;renderDocs()};
+$('dMore').onclick=()=>{DV.limit+=30;renderDocs()};
+$('dLang').onclick=e=>{const c=e.target.closest('[data-l]');if(c){DV.lang=c.dataset.l;DV.limit=30;renderDocs()}};
+$('dlist').onclick=e=>{const b=e.target.closest('[data-d]');if(b)openDoc(b.dataset.d)};
+$('dAdd').onclick=()=>docForm(null);
+
+/* ---------- drawer ---------- */
+const stack=[];
+function showDrawer(fn,push=true){if(push)stack.push(fn);$('dBack').hidden=stack.length<2;$('drawer').hidden=false;fn();$('dBody').scrollTop=0}
+function closeDrawer(){stack.length=0;$('drawer').hidden=true}
+$('dClose').onclick=closeDrawer;
+$('dBack').onclick=()=>{stack.pop();const f=stack[stack.length-1];if(f)showDrawer(f,false);else closeDrawer()};
+const pchip=i=>{const p=D.people[i];return p?`<button class="chip" data-id="${esc(i)}"><i style="background:${pcol(p)}"></i>${esc(nm(p))} <small>${esc(life(p))}</small></button>`:''};
+function openPerson(id){showDrawer(()=>personView(id))}
+function openDoc(id){showDrawer(()=>docView(id))}
+function personView(id){
+  const P=D.people,p=P[id];if(!p){closeDrawer();return}
+  const sib=[...new Set([p.father,p.mother].filter(Boolean).flatMap(x=>X.kids[x]))].filter(x=>x!==id).sort((a,b)=>(by(P[a])??0)-(by(P[b])??0));
+  const facts=[];
+  if(p.birth?.date||p.birth?.place)facts.push(['Born',[fmtDate(p.birth.date),p.birth.place].filter(Boolean).join(' · ')]);
+  p.spouses.forEach(s=>{const o=P[s.id];facts.push(['Married '+nm(o),[fmtDate(s.date),s.place].filter(Boolean).join(' · ')||'date unknown']);});
+  if(p.death?.date||p.death?.place)facts.push(['Died',[fmtDate(p.death.date),p.death.place].filter(Boolean).join(' · ')+(by(p)&&dy(p)?` · age about ${dy(p)-by(p)}`:'')]);
+  else if(living(p))facts.push(['Living','']);
+  const recs=X.docsBy[id]||[];
+  const fam=[['Parents',[p.father,p.mother].filter(Boolean)],['Spouse',p.spouses.map(s=>s.id)],['Children',X.kids[id]],['Siblings',sib]].filter(r=>r[1].length);
+  $('dBody').innerHTML=`<h2>${esc(nm(p))}</h2><p class="sub">${esc([life(p),'Generation '+X.gen[id],p.occupation].filter(Boolean).join(' · '))}</p>
+  ${facts.length?`<ul class="facts">${facts.map(f=>`<li><b>${esc(f[0])}</b>${esc(f[1])}</li>`).join('')}</ul>`:''}
+  ${fam.map(([l,ids])=>`<div class="fam"><span>${l}</span><div class="chips">${ids.map(pchip).join('')}</div></div>`).join('')}
+  ${p.notes?`<p class="sec">Notes</p><p class="notes">${esc(p.notes)}</p>`:''}
+  <p class="sec">${recs.length} ${recs.length===1?'record':'records'}</p>
+  <div class="rec">${recs.map(d=>{const x=D.docs[d];return `<button data-d="${esc(d)}">${esc(x.title||'Untitled')}<small>${esc([fmtDate(x.date),x.lang,town(x.place)].filter(Boolean).join(' · '))}</small></button>`}).join('')||'<span class="count">No records linked yet.</span>'}</div>
+  <div class="acts2"><button class="btn pri" data-x="tree">Show in tree</button><button class="btn" data-x="edit">Edit</button><button class="btn" data-x="rec">Add record</button><button class="btn" data-x="child">Add child</button>${!p.father||!p.mother?'<button class="btn" data-x="parent">Add parent</button>':''}<button class="btn del" data-x="del">Delete</button></div>`;
+  $('dBody').onclick=async e=>{const c=e.target.closest('[data-id]');if(c)return openPerson(c.dataset.id);const d=e.target.closest('[data-d]');if(d)return openDoc(d.dataset.d);
+    const x=e.target.closest('[data-x]')?.dataset.x;if(!x)return;
+    if(x==='tree'){closeDrawer();showInTree(id)}
+    if(x==='edit')personForm(id);
+    if(x==='rec')docForm(null,{people:[id]});
+    if(x==='child')personForm(null,{childOf:id});
+    if(x==='parent')personForm(null,{parentOf:id});
+    if(x==='del'){if(!(await ask(`Delete ${nm(p)}? Their family links and record links are removed too.`,{ok:'Delete'})))return;
+      snap();delete D.people[id];Object.values(D.people).forEach(o=>{if(o.father===id)o.father=null;if(o.mother===id)o.mother=null;o.spouses=(o.spouses||[]).filter(s=>s.id!==id)});
+      Object.values(D.docs).forEach(d=>d.people=(d.people||[]).filter(x=>x!==id));if(T.root===id)T.root=null;if(T.sel===id)T.sel=null;closeDrawer();commit();toast('Deleted '+nm(p),true)}};
+}
+function docView(id){
+  const d=D.docs[id];if(!d){closeDrawer();return}
+  const eng=/^english$/i.test(d.lang||'');
+  $('dBody').innerHTML=`<h2>${esc(d.title||'Untitled document')}</h2>
+  <dl class="kv">${[['Date',fmtDate(d.date)],['Place',d.place],['Type',d.type],['Language',d.lang],['Archive',d.repo]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+  ${d.image?`<button class="scan" data-img="1" aria-label="Enlarge scan"><img src="${esc(d.image)}" alt="Scan of ${esc(d.title||'document')}"></button>`:''}
+  ${d.translation&&!eng?`<p class="sec">English translation</p><p class="txt">${esc(d.translation)}</p>`:''}
+  ${d.original?`<p class="sec">${eng?'Text':'Original'+(d.lang?' ('+esc(d.lang)+')':'')}</p><p class="txt${eng?'':' orig'}">${esc(d.original)}</p>`:''}
+  ${d.notes?`<p class="sec">Notes</p><p class="notes">${esc(d.notes)}</p>`:''}
+  <p class="sec">People in this record</p><div class="chips">${(d.people||[]).map(pchip).join('')||'<span class="count">No one linked yet.</span>'}</div>
+  <div class="acts2"><button class="btn" data-x="edit">Edit</button>${d.original&&!eng?'<button class="btn" data-x="copy">Copy original</button>':''}<button class="btn del" data-x="del">Delete</button></div>`;
+  $('dBody').onclick=async e=>{const c=e.target.closest('[data-id]');if(c)return openPerson(c.dataset.id);
+    if(e.target.closest('[data-img]')){$('lbImg').src=d.image;$('lightbox').hidden=false;return}
+    const x=e.target.closest('[data-x]')?.dataset.x;
+    if(x==='edit')docForm(id);
+    if(x==='copy'){try{await navigator.clipboard.writeText(d.original);toast('Copied the original text')}catch(er){toast("Couldn't copy here")}}
+    if(x==='del'){if(!(await ask(`Delete “${d.title||'this document'}”?`,{ok:'Delete'})))return;snap();delete D.docs[id];closeDrawer();commit();toast('Document deleted',true)}};
+}
+$('lightbox').onclick=()=>{$('lightbox').hidden=true};
+
+/* ---------- forms ---------- */
+const personOpts=(sel,filter,excl)=>{const P=D.people;return '<option value="">Unknown</option>'+Object.keys(P).filter(i=>i!==excl&&(!filter||filter(P[i]))).sort((a,b)=>nm(P[a]).localeCompare(nm(P[b]))).map(i=>`<option value="${esc(i)}"${i===sel?' selected':''}>${esc(nm(P[i]))}${life(P[i])?' ('+esc(life(P[i]))+')':''}</option>`).join('')};
+const placeList=()=>`<datalist id="plist">${[...new Set([...Object.values(D.people).flatMap(p=>[p.birth?.place,p.death?.place]),...Object.values(D.docs).map(d=>d.place)].filter(Boolean))].sort().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
+function personForm(id,ctx={}){
+  showDrawer(()=>{
+  const P=D.people,p=id?P[id]:{given:'',surname:'',sex:'U',birth:{date:'',place:''},death:{date:'',place:''},occupation:'',notes:'',father:null,mother:null,spouses:[]};
+  let father=p.father,mother=p.mother;
+  if(ctx.childOf){const par=P[ctx.childOf];if(par.sex==='F'){mother=par.id;father=par.spouses[0]?.id||null}else{father=par.id;mother=par.spouses[0]?.id||null}p.surname=P[father]?.surname||par.surname}
+  if(ctx.parentOf){const ch=P[ctx.parentOf];p.sex=ch.father?'F':'M';if(p.sex==='M')p.surname=ch.surname}
+  let sps=(p.spouses||[]).map(s=>({...s}));
+  const spRows=()=>sps.map((s,i)=>`<fieldset><legend>Spouse ${i+1}</legend><select id="sp-${i}" aria-label="Spouse">${personOpts(s.id,null,id)}</select><div class="two"><input id="spd-${i}" placeholder="Marriage date" value="${esc(s.date||'')}" aria-label="Marriage date"><input id="spp-${i}" list="plist" placeholder="Marriage place" value="${esc(s.place||'')}" aria-label="Marriage place"></div><button type="button" class="btn sm del" data-rm="${i}">Remove spouse</button></fieldset>`).join('');
+  $('dBody').innerHTML=`<h2>${id?'Edit '+esc(nm(p)):ctx.childOf?'Add a child of '+esc(nm(P[ctx.childOf])):ctx.parentOf?'Add a parent of '+esc(nm(P[ctx.parentOf])):'Add a person'}</h2>
+  <form class="f" id="pf">${placeList()}
+    <div class="two"><label>Given names<input id="f-given" value="${esc(p.given)}" autocomplete="off"></label><label>Surname<input id="f-sur" value="${esc(p.surname)}" autocomplete="off"></label></div>
+    <label>Sex<select id="f-sex"><option value="M"${p.sex==='M'?' selected':''}>Male</option><option value="F"${p.sex==='F'?' selected':''}>Female</option><option value="U"${p.sex!=='M'&&p.sex!=='F'?' selected':''}>Unknown</option></select></label>
+    <div class="two"><label>Birth date <span class="hint">e.g. 14 March 1587, abt 1550</span><input id="f-bd" value="${esc(p.birth?.date||'')}"></label><label>Birth place<input id="f-bp" list="plist" value="${esc(p.birth?.place||'')}" placeholder="Town, region, country"></label></div>
+    <div class="two"><label>Death date<input id="f-dd" value="${esc(p.death?.date||'')}"></label><label>Death place<input id="f-dp" list="plist" value="${esc(p.death?.place||'')}" placeholder="Town, region, country"></label></div>
+    <label>Occupation<input id="f-occ" value="${esc(p.occupation||'')}"></label>
+    ${ctx.parentOf?'':`<div class="two"><label>Father<select id="f-fa">${personOpts(father,x=>x.sex!=='F',id)}</select></label><label>Mother<select id="f-mo">${personOpts(mother,x=>x.sex!=='M',id)}</select></label></div>`}
+    <div id="sps">${spRows()}</div><button type="button" class="btn sm" id="addSp">Add spouse</button>
+    <label>Notes<textarea id="f-notes">${esc(p.notes||'')}</textarea></label>
+    <div class="acts2"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="pfc">Cancel</button></div>
+  </form>`;
+  const readSp=()=>{sps=sps.map((s,i)=>({id:$('sp-'+i)?.value||'',date:$('spd-'+i)?.value||'',place:$('spp-'+i)?.value||''}))};
+  $('dBody').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){readSp();sps.splice(+r.dataset.rm,1);$('sps').innerHTML=spRows()}if(e.target.id==='addSp'){readSp();sps.push({id:'',date:'',place:''});$('sps').innerHTML=spRows()}if(e.target.id==='pfc')$('dBack').click()};
+  $('pf').onsubmit=e=>{e.preventDefault();readSp();snap();
+    const pid=id||uid('p');const o=P[pid]||{id:pid,spouses:[]};
+    Object.assign(o,{id:pid,given:$('f-given').value.trim(),surname:$('f-sur').value.trim(),sex:$('f-sex').value,birth:{date:$('f-bd').value.trim(),place:$('f-bp').value.trim()},death:{date:$('f-dd').value.trim(),place:$('f-dp').value.trim()},occupation:$('f-occ').value.trim(),notes:$('f-notes').value});
+    if(!ctx.parentOf){o.father=$('f-fa').value||null;o.mother=$('f-mo').value||null}
+    else{o.father=o.father||null;o.mother=o.mother||null}
+    const old=(o.spouses||[]).map(s=>s.id);const nw=sps.filter(s=>s.id&&s.id!==pid);const seen=new Set();o.spouses=nw.filter(s=>!seen.has(s.id)&&seen.add(s.id));
+    old.forEach(s=>{if(!o.spouses.find(x=>x.id===s)&&P[s])P[s].spouses=P[s].spouses.filter(x=>x.id!==pid)});
+    o.spouses.forEach(s=>{const q=P[s.id];if(!q)return;const ex=q.spouses.find(x=>x.id===pid);if(ex){ex.date=s.date;ex.place=s.place}else q.spouses.push({id:pid,date:s.date,place:s.place})});
+    P[pid]=o;
+    if(ctx.parentOf){const ch=P[ctx.parentOf];if(o.sex==='F'&&!ch.mother)ch.mother=pid;else if(!ch.father)ch.father=pid;else ch.mother=pid;
+      const other=ch.father===pid?ch.mother:ch.father;if(other&&P[other]&&!o.spouses.find(s=>s.id===other)){o.spouses.push({id:other,date:'',place:''});P[other].spouses.push({id:pid,date:'',place:''})}}
+    if(D.meta.sample&&!id){}
+    commit();stack.pop();if(!id)stack.pop();openPerson(pid);toast(id?'Saved':'Added '+nm(o),true)};
+  });
+}
+function docForm(id,pre={}){
+  showDrawer(()=>{
+  const d=id?{...D.docs[id]}:{title:'',type:'',date:'',place:'',lang:'',repo:'',original:'',translation:'',notes:'',people:pre.people||[],image:''};
+  let ppl=[...(d.people||[])],img=d.image||'';
+  const all=Object.values(D.docs);const types=[...new Set(['Baptism','Birth record','Marriage','Death record','Burial','Census','Will','Notarial deed','Passenger list','Naturalization','Letter','Obituary','Photograph',...all.map(x=>x.type)].filter(Boolean))];
+  const langs=[...new Set(['English','Latin','German','Italian','Dutch','French','Polish','Spanish','Yiddish','Hebrew',...all.map(x=>x.lang)].filter(Boolean))];
+  const chips=()=>ppl.map(i=>`<span class="chip">${esc(nm(D.people[i]))}<button type="button" data-rm="${esc(i)}" aria-label="Remove ${esc(nm(D.people[i]))}">×</button></span>`).join('');
+  $('dBody').innerHTML=`<h2>${id?'Edit document':'Add a document'}</h2>
+  <form class="f" id="df">${placeList()}<datalist id="tlist">${types.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><datalist id="llist">${langs.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+    <label>Title<input id="g-title" value="${esc(d.title)}" placeholder="Baptism of Zuane Calvari"></label>
+    <div class="two"><label>Record type<input id="g-type" list="tlist" value="${esc(d.type)}"></label><label>Language<input id="g-lang" list="llist" value="${esc(d.lang)}"></label></div>
+    <div class="two"><label>Date<input id="g-date" value="${esc(d.date)}" placeholder="14 March 1587"></label><label>Place<input id="g-place" list="plist" value="${esc(d.place)}"></label></div>
+    <label>Archive or source<input id="g-repo" value="${esc(d.repo)}" placeholder="Parish register, volume, page"></label>
+    <label>Original text <span class="hint">transcription in the original language</span><textarea id="g-orig">${esc(d.original)}</textarea></label>
+    <label>English translation<textarea id="g-tr">${esc(d.translation)}</textarea></label>
+    <fieldset><legend>Scan or photo</legend><div id="imgp">${img?`<img src="${esc(img)}" alt="Scan preview" style="max-height:160px;border-radius:8px">`:'<span class="count">No image attached</span>'}</div><div class="ppl"><button type="button" class="btn sm" id="g-img">${img?'Replace image':'Attach image'}</button>${img?'<button type="button" class="btn sm del" id="g-noimg">Remove</button>':''}</div></fieldset>
+    <fieldset><legend>People named in it</legend><div class="ppl" id="g-ppl">${chips()}</div><div class="two"><select id="g-add" aria-label="Person to add">${personOpts('',null,null).replace('Unknown','Choose a person')}</select><button type="button" class="btn sm" id="g-addb">Add person</button></div></fieldset>
+    <label>Notes<textarea id="g-notes" style="min-height:70px">${esc(d.notes||'')}</textarea></label>
+    <div class="acts2"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="dfc">Cancel</button></div>
+  </form>`;
+  $('dBody').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){ppl=ppl.filter(x=>x!==r.dataset.rm);$('g-ppl').innerHTML=chips()}
+    if(e.target.id==='g-addb'){const v=$('g-add').value;if(v&&!ppl.includes(v)){ppl.push(v);$('g-ppl').innerHTML=chips()}}
+    if(e.target.id==='g-img'){$('fImg').onchange=async()=>{const f=$('fImg').files[0];$('fImg').value='';if(!f)return;img=await shrink(f);$('imgp').innerHTML=`<img src="${esc(img)}" alt="Scan preview" style="max-height:160px;border-radius:8px">`};$('fImg').click()}
+    if(e.target.id==='g-noimg'){img='';$('imgp').innerHTML='<span class="count">No image attached</span>'}
+    if(e.target.id==='dfc')$('dBack').click()};
+  $('df').onsubmit=e=>{e.preventDefault();snap();const did=id||uid('d');
+    D.docs[did]={id:did,title:$('g-title').value.trim(),type:$('g-type').value.trim(),lang:$('g-lang').value.trim(),date:$('g-date').value.trim(),place:$('g-place').value.trim(),repo:$('g-repo').value.trim(),original:$('g-orig').value,translation:$('g-tr').value,notes:$('g-notes').value,people:ppl,image:img};
+    commit();stack.pop();openDoc(did);toast(id?'Saved':'Document added',true)};
+  });
+}
+function shrink(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1800,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res('');im.src=r.result};r.readAsDataURL(file)})}
+
+/* ---------- search ---------- */
+{
+  const q=$('q'),box=$('qres');
+  const run=()=>{const s=q.value.trim().toLowerCase();if(!s){box.hidden=true;return}
+    const ws=s.split(/\s+/);const P=Object.values(D.people);
+    const ppl=P.filter(p=>{const t=[nm(p),p.birth?.place,p.death?.place,p.occupation,by(p),dy(p)].join(' ').toLowerCase();return ws.every(w=>t.includes(w))}).sort((a,b)=>(by(a)??0)-(by(b)??0)).slice(0,8);
+    const docs=Object.values(D.docs).filter(d=>{const t=docText(d);return ws.every(w=>t.includes(w))}).slice(0,6);
+    const pls=[...new Set(P.flatMap(p=>[p.birth?.place,p.death?.place]).filter(x=>x&&x.toLowerCase().includes(s)))].slice(0,4);
+    box.innerHTML=(ppl.length?'<h4>People</h4>'+ppl.map(p=>`<button data-id="${esc(p.id)}">${esc(nm(p))}<small>${esc([life(p),'Gen '+X.gen[p.id],town(p.birth?.place)].filter(Boolean).join(' · '))}</small></button>`).join(''):'')
+      +(pls.length?'<h4>Places</h4>'+pls.map(p=>`<button data-pl="${esc(p)}">${esc(town(p))}<small>${esc(region(p))}</small></button>`).join(''):'')
+      +(docs.length?'<h4>Documents</h4>'+docs.map(d=>`<button data-d="${esc(d.id)}">${esc(d.title||'Untitled')}<small>${esc([fmtDate(d.date),d.lang].filter(Boolean).join(' · '))}</small></button>`).join(''):'')
+      ||'<h4>No matches</h4>';box.hidden=false};
+  q.oninput=run;q.onfocus=run;
+  q.onkeydown=e=>{if(e.key==='Enter'){box.querySelector('button')?.click()}if(e.key==='Escape'){box.hidden=true;q.blur()}if(e.key==='ArrowDown'){e.preventDefault();box.querySelector('button')?.focus()}};
+  box.onkeydown=e=>{const bs=[...box.querySelectorAll('button')],i=bs.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();bs[i+1]?.focus()}if(e.key==='ArrowUp'){e.preventDefault();(bs[i-1]||q).focus()}};
+  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;box.hidden=true;
+    if(b.dataset.id){openPerson(b.dataset.id);if(!$('v-tree').hidden)showInTree(b.dataset.id)}
+    else if(b.dataset.d)openDoc(b.dataset.d);
+    else if(b.dataset.pl){placeFilter=country(b.dataset.pl);setView('places')}};
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.srch'))box.hidden=true});
+}
+
+/* ---------- menu & actions ---------- */
+const menu=$('menu');
+$('menuBtn').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden;$('menuBtn').setAttribute('aria-expanded',!menu.hidden);if(!menu.hidden)menu.querySelector('button').focus()};
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#menu')&&e.target.id!=='menuBtn'){menu.hidden=true;$('menuBtn').setAttribute('aria-expanded','false')}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;menu.hidden=true;action(a.dataset.a)});
+$('nImport').onclick=()=>action('importGed');$('nEmpty').onclick=()=>action('empty');
+async function action(a){
+  if(a==='addPerson')personForm(null);
+  if(a==='addDoc')docForm(null);
+  if(a==='importGed')$('fGed').click();
+  if(a==='restore')$('fJson').click();
+  if(a==='exportGed')giveFile(fileBase()+'.ged',toGed(),'text/plain');
+  if(a==='backup')giveFile(fileBase()+'-backup.json',JSON.stringify(D),'application/json');
+  if(a==='rename'){const v=await ask('Family name, shown as the title',{ok:'Save',input:D.meta.name||''});if(v!=null){snap();D.meta.name=v.trim();commit();toast('Renamed',true)}}
+  if(a==='sample'){if(Object.keys(D.people).length&&!D.meta.sample&&!(await ask('Replace your tree with the sample family? Back up first if you want to keep it. You can also undo right after.',{ok:'Load sample'})))return;snap();D=makeSample();resetTree();commit(false);toast('Sample family loaded',true)}
+  if(a==='empty'){if(Object.keys(D.people).length&&!(await ask('Clear every person and document and start an empty tree?',{ok:'Start empty'})))return;snap();D={meta:{name:'',sample:false},people:{},docs:{}};resetTree();closeDrawer();commit(false);toast('Started an empty tree',true)}
+}
+const fileBase=()=>(D.meta.name||'family-tree').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'family-tree';
+function resetTree(){T.root=null;T.sel=null;T.collapsed.clear();T.opened.clear();T.depth=99;$('tDepth').value='99'}
+const readText=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)});
+$('fGed').onchange=async()=>{const f=$('fGed').files[0];$('fGed').value='';if(!f)return;
+  try{const txt=await readText(f);const g=fromGed(txt);const n=Object.keys(g.people).length;if(!n)throw new Error('no people');
+    const keep=Object.keys(D.people).length&&!D.meta.sample?await ask(`Found ${n} people and ${Object.keys(g.docs).length} sources. Replace your current tree, or add them alongside it?`,{ok:'Replace',cancel:'Add alongside'}):true;
+    snap();if(keep){D=g}else{Object.assign(D.people,g.people);Object.assign(D.docs,g.docs)}
+    resetTree();commit(false);setView('tree');toast(`Imported ${n} people`,true)}
+  catch(e){toast("That file doesn't look like a GEDCOM family tree")}};
+$('fJson').onchange=async()=>{const f=$('fJson').files[0];$('fJson').value='';if(!f)return;
+  try{const o=JSON.parse(await readText(f));if(!o||typeof o.people!=='object')throw 0;snap();D={meta:o.meta||{name:'',sample:false},people:o.people,docs:o.docs||{}};resetTree();commit(false);toast('Backup restored',true)}
+  catch(e){toast("That file isn't a backup from this page")}};
+
+/* ---------- GEDCOM ---------- */
+function fromGed(txt){
+  const root={kids:[]},st=[root];
+  for(const raw of txt.replace(/^\uFEFF/,'').split(/\r\n|\r|\n/)){
+    const m=raw.match(/^\s*(\d+)\s+(?:(@[^@]+@)\s+)?(\S+)(?: (.*))?$/);if(!m)continue;
+    const lv=+m[1],tag=m[3].toUpperCase(),val=m[4]||'';
+    if(tag==='CONC'||tag==='CONT'){const t=st[lv];if(t)t.val+=(tag==='CONT'?'\n':'')+val;continue}
+    const n={x:m[2]||null,tag,val,kids:[]};const par=st[lv];if(!par)continue;par.kids.push(n);st[lv+1]=n;st.length=lv+2}
+  const g=(n,t)=>n?.kids.find(k=>k.tag===t);const v=(n,t)=>g(n,t)?.val?.trim()||'';
+  const recs=root.kids,notes={};recs.filter(r=>r.tag==='NOTE'&&r.x).forEach(r=>notes[r.x]=r.val);
+  const noteOf=n=>n.kids.filter(k=>k.tag==='NOTE').map(k=>notes[k.val.trim()]??k.val).join('\n\n');
+  const cites=(n,acc=[])=>{n.kids.forEach(k=>{if(k.tag==='SOUR'&&/^@.+@$/.test(k.val.trim()))acc.push(k.val.trim());cites(k,acc)});return acc};
+  const pid=x=>'g'+x.replace(/@/g,''),sid=x=>'s'+x.replace(/@/g,'');
+  const people={},docs={};
+  recs.filter(r=>r.tag==='SOUR'&&r.x).forEach(r=>{const dt=g(r,'DATA');const text=v(r,'TEXT')||v(dt,'TEXT');
+    const rp=g(r,'REPO');const repo=(rp&&recs.find(x=>x.x===rp.val.trim()))?v(recs.find(x=>x.x===rp.val.trim()),'NAME'):'';
+    const ev=g(dt,'EVEN');docs[sid(r.x)]={id:sid(r.x),title:v(r,'TITL')||v(r,'ABBR')||'Source',type:'',date:v(ev,'DATE')||v(r,'DATE')||'',place:v(ev,'PLAC')||'',lang:v(r,'LANG'),repo:[v(r,'AUTH'),v(r,'PUBL'),repo].filter(Boolean).join(' · '),original:text,translation:'',notes:noteOf(r),people:[],image:''};
+    {const o=docs[sid(r.x)];let n=o.notes||'';const ti=n.search(/(^|\n)Translation:\n/);if(ti>=0){o.translation=n.slice(ti).replace(/^\n?Translation:\n/,'');n=n.slice(0,ti)}
+      n=n.replace(/^Language: (.+)$/m,(m,x)=>{o.lang=o.lang||x.trim();return ''}).replace(/^Type: (.+)$/m,(m,x)=>{o.type=x.trim();return ''});o.notes=n.trim()}
+    if(!docs[sid(r.x)].date){const y=yearOf(docs[sid(r.x)].title);if(y)docs[sid(r.x)].date=String(y)}});
+  const ev=(r,tags)=>{for(const t of tags){const e=g(r,t);if(e)return{date:v(e,'DATE'),place:v(e,'PLAC')}}return{date:'',place:''}};
+  recs.filter(r=>r.tag==='INDI'&&r.x).forEach(r=>{const N=g(r,'NAME');let given='',sur='';
+    if(N){const mm=N.val.match(/^([^/]*)\/([^/]*)\/?(.*)$/);if(mm){given=(mm[1]+' '+mm[3]).trim();sur=mm[2].trim()}else given=N.val.trim();if(v(N,'GIVN'))given=v(N,'GIVN');if(v(N,'SURN'))sur=v(N,'SURN')}
+    const id=pid(r.x);const sx=v(r,'SEX').toUpperCase();
+    people[id]={id,given,surname:sur,sex:sx==='M'||sx==='F'?sx:'U',birth:ev(r,['BIRT','CHR','BAPM']),death:ev(r,['DEAT','BURI','CREM']),occupation:r.kids.filter(k=>k.tag==='OCCU').map(k=>k.val).join(', '),notes:noteOf(r),father:null,mother:null,spouses:[]};
+    cites(r).forEach(s=>{const d=docs[sid(s)];if(d&&!d.people.includes(id))d.people.push(id)})});
+  recs.filter(r=>r.tag==='FAM').forEach(r=>{const h=v(r,'HUSB'),w=v(r,'WIFE'),H=h&&people[pid(h)],W=w&&people[pid(w)];const m=ev(r,['MARR','ENGA']);
+    if(H&&W){H.spouses.push({id:W.id,date:m.date,place:m.place});W.spouses.push({id:H.id,date:m.date,place:m.place})}
+    r.kids.filter(k=>k.tag==='CHIL').forEach(k=>{const c=people[pid(k.val.trim())];if(!c)return;if(H)c.father=H.id;if(W)c.mother=W.id});
+    cites(r).forEach(s=>{const d=docs[sid(s)];if(!d)return;[H,W].forEach(p=>{if(p&&!d.people.includes(p.id))d.people.push(p.id)})})});
+  const hd=g(recs.find(r=>r.tag==='HEAD'),'FILE');
+  const surs={};Object.values(people).forEach(p=>{if(p.surname)surs[p.surname]=(surs[p.surname]||0)+1});
+  const top=Object.keys(surs).sort((a,b)=>surs[b]-surs[a])[0];
+  return {meta:{name:top?`The ${top} family`:(hd?.val||''),sample:false},people,docs};
+}
+function toGed(){
+  const out=['0 HEAD','1 SOUR FAMILY-TREE-PAGE','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8'];
+  const MO=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],EN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const gd=d=>String(d||'').replace(/\b(about|abt\.?|circa|c\.)\s*/i,'ABT ').replace(/\bbefore\b/i,'BEF').replace(/\bafter\b/i,'AFT').replace(/\b([A-Za-z]{3})[a-z]*\b/g,(m,a)=>{const i=EN.indexOf(a.toLowerCase());return i>=0?MO[i]:m});
+  const txt=(lv,tag,t)=>{const ls=String(t||'').split('\n');ls.forEach((l,i)=>{const ch=l.match(/.{1,200}/g)||[''];ch.forEach((c,j)=>out.push(`${i===0&&j===0?lv:lv+1} ${i===0&&j===0?tag:(j===0?'CONT':'CONC')} ${c}`.trimEnd()))})};
+  const P=D.people,ids=Object.keys(P),I={},S={};ids.forEach((id,i)=>I[id]='@I'+(i+1)+'@');Object.keys(D.docs).forEach((id,i)=>S[id]='@S'+(i+1)+'@');
+  const fams={},fk=(a,b)=>[a||'',b||''].join('|');
+  ids.forEach(id=>{const p=P[id];if(p.father||p.mother){const k=fk(p.father,p.mother);(fams[k]=fams[k]||{h:p.father,w:p.mother,c:[],m:null}).c.push(id)}
+    p.spouses.forEach(s=>{const o=P[s.id];if(!o)return;const [h,w]=p.sex==='F'||(o.sex==='M')?[s.id,id]:[id,s.id];const k=fk(h,w);(fams[k]=fams[k]||{h,w,c:[],m:null}).m=s})});
+  const F={};Object.keys(fams).forEach((k,i)=>F[k]='@F'+(i+1)+'@');
+  ids.forEach(id=>{const p=P[id];out.push(`0 ${I[id]} INDI`,`1 NAME ${p.given||''} /${p.surname||''}/`.replace(/\s+\//,' /'));if(p.sex!=='U')out.push('1 SEX '+p.sex);
+    [['BIRT',p.birth],['DEAT',p.death]].forEach(([t,e])=>{if(e?.date||e?.place){out.push('1 '+t);if(e.date)out.push('2 DATE '+gd(e.date));if(e.place)out.push('2 PLAC '+e.place)}});
+    if(p.occupation)out.push('1 OCCU '+p.occupation);if(p.notes)txt(1,'NOTE',p.notes);
+    Object.keys(fams).forEach(k=>{const f=fams[k];if(f.h===id||f.w===id)out.push('1 FAMS '+F[k]);if(f.c.includes(id))out.push('1 FAMC '+F[k])});
+    (X.docsBy[id]||[]).forEach(d=>out.push('1 SOUR '+S[d]))});
+  Object.keys(fams).forEach(k=>{const f=fams[k];out.push(`0 ${F[k]} FAM`);if(f.h&&P[f.h])out.push('1 HUSB '+I[f.h]);if(f.w&&P[f.w])out.push('1 WIFE '+I[f.w]);f.c.forEach(c=>out.push('1 CHIL '+I[c]));
+    if(f.m&&(f.m.date||f.m.place)){out.push('1 MARR');if(f.m.date)out.push('2 DATE '+gd(f.m.date));if(f.m.place)out.push('2 PLAC '+f.m.place)}});
+  Object.values(D.docs).forEach(d=>{out.push(`0 ${S[d.id]} SOUR`);txt(1,'TITL',d.title||'Source');if(d.repo)txt(1,'PUBL',d.repo);
+    if(d.date||d.place){out.push('1 DATA','2 EVEN');if(d.date)out.push('3 DATE '+gd(d.date));if(d.place)out.push('3 PLAC '+d.place)}
+    if(d.original)txt(1,'TEXT',d.original);const n=[d.lang?'Language: '+d.lang:'',d.type?'Type: '+d.type:'',d.notes,d.translation?'Translation:\n'+d.translation:''].filter(Boolean).join('\n');if(n)txt(1,'NOTE',n)});
+  out.push('0 TRLR');return out.join('\n');
+}
+
+/* ---------- sample family (fictional) ---------- */
+function makeSample(){
+  let s=1521;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const pick=a=>a[Math.floor(rnd()*a.length)],int=(a,b)=>a+Math.floor(rnd()*(b-a+1)),chance=p=>rnd()<p;
+  const EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MO={la:['Ianuarii','Februarii','Martii','Aprilis','Maii','Iunii','Iulii','Augusti','Septembris','Octobris','Novembris','Decembris'],it:['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'],de:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],nl:['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december']};
+  const ord=n=>n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th');
+  const R={
+    it:{reg:'Belluno, Veneto, Italy',towns:['Pieve di Cadore','Calalzo di Cadore','Lozzo di Cadore','Vigo di Cadore','Domegge di Cadore','Auronzo di Cadore'],m:['Zuane','Antonio','Piero','Bortolo','Vettor','Domenego','Iseppo','Tita','Nicolò','Osvaldo'],f:['Maria','Catarina','Lucia','Domenega','Zuana','Orsola','Marieta','Agnese','Anzola','Menega'],sur:['De Lorenzo','Zanella','Da Ronco','Coletti','Genova','Del Favero','Zangrando','Fedon','Da Rin','Pais'],occ:['woodcutter','sawyer','timber merchant','carter','smith']},
+    ch:{reg:'Graubünden, Switzerland',towns:['Chur','Domat/Ems','Thusis','Maienfeld','Trimmis'],m:['Johann','Jakob','Christian','Andreas','Ulrich','Georg','Peter','Luzius'],f:['Anna','Barbara','Ursula','Margaretha','Elisabeth','Katharina','Magdalena','Menga'],sur:['Brunner','Caflisch','Hosang','Bener','Tscharner','Wieland','Gadient','Fluri'],occ:['tanner','timber dealer','carpenter','miller']},
+    de:{reg:'Bavaria, Germany',towns:['Lindau','Wasserburg','Kempten','Memmingen','Reutin'],m:['Johann Georg','Jakob','Christoph','Matthias','Josef','Andreas','Franz','Michael'],f:['Anna Maria','Maria Barbara','Ursula','Kreszentia','Elisabetha','Maria Anna','Franziska','Walburga'],sur:['Hummler','Stoffel','Gruber','Kessler','Weinhart','Bilgeri','Mayr','Baumann'],occ:['tanner','leather dealer','boatman','cooper']},
+    nl:{reg:'South Holland, Netherlands',towns:['Leiden','Leiderdorp','Rotterdam','Delft','Schiedam','Gouda','Zoeterwoude'],m:['Jan','Pieter','Hendrik','Cornelis','Willem','Gerrit','Dirk','Jacobus','Arie'],f:['Maria','Johanna','Cornelia','Geertruida','Neeltje','Aaltje','Hendrika','Grietje','Jannetje'],sur:['de Vries','van Leeuwen','Verhoef','Bakker','van der Meer','Kooistra','Jansen','Hoogendijk','van Dam'],occ:['wool comber','weaver','dyer','dock worker','cooper']},
+    us:{sur:['Brouwer','Hughes','Kowalski','Lindqvist','Moreno','Dekker','Sullivan','Vander Ploeg','Novak','Park','Bennett','Okafor']}
+  };
+  const USN=[[1910,['John','William','Henry','Peter','Cornelius','Arthur','Albert','George'],['Mary','Anna','Grace','Cora','Jennie','Gertrude','Wilhelmina']],[1950,['Robert','Richard','Donald','James','Harold','Kenneth'],['Dorothy','Helen','Ruth','Betty','Marjorie','Joan']],[1990,['David','Mark','Michael','Steven','Daniel','Brian'],['Susan','Karen','Linda','Lisa','Jennifer','Laura']],[3000,['Ethan','Noah','Jacob','Owen','Lucas'],['Emily','Hannah','Olivia','Sophie','Grace']]];
+  const USO=[[1920,['silk weaver','loom fixer','machinist','dye house worker']],[1960,['furniture finisher','bookkeeper','machinist','teacher']],[3000,['engineer','nurse','teacher','software developer','architect']]];
+  const usName=(y,sex)=>{const e=USN.find(r=>y<r[0]);return pick(sex==='M'?e[1]:e[2])};
+  const given=(era,y,sex)=>era==='us'?usName(y,sex):pick(sex==='M'?R[era].m:R[era].f);
+  const occOf=(era,y)=>era==='us'?pick(USO.find(r=>y<r[0])[1]):pick(R[era].occ);
+  const PATERSON='Paterson, Passaic County, New Jersey, USA';
+  const LINE=[
+    ...Array(3).fill(['Pieve di Cadore, Belluno, Veneto, Italy','it','Calvari']),
+    ...Array(3).fill(['Domegge di Cadore, Belluno, Veneto, Italy','it','Calvari']),
+    ...Array(2).fill(['Chur, Graubünden, Switzerland','ch','Kalwer']),
+    ...Array(2).fill(['Lindau, Bavaria, Germany','de','Kalwer']),
+    ...Array(2).fill(['Leiden, South Holland, Netherlands','nl','Kalver']),
+    ...Array(2).fill(['Rotterdam, South Holland, Netherlands','nl','Kalver']),
+    ...Array(2).fill([PATERSON,'us','Calver']),
+    ['Grand Rapids, Kent County, Michigan, USA','us','Calver'],['Chicago, Cook County, Illinois, USA','us','Calver'],['Portland, Multnomah County, Oregon, USA','us','Calver']];
+  const eraOf=pl=>/Italy/.test(pl)?'it':/Switzerland/.test(pl)?'ch':/Germany/.test(pl)?'de':/Netherlands/.test(pl)?'nl':'us';
+  const people={},docs={};let np=0,nd=0;
+  const mk=o=>{const id='p'+(++np);people[id]=Object.assign({id,given:'',surname:'',sex:'U',birth:{date:'',place:''},death:{date:'',place:''},occupation:'',notes:'',father:null,mother:null,spouses:[]},o);return people[id]};
+  const rd=y=>({y,m:int(0,11),d:int(1,28)});
+  const ds=t=>`${t.d} ${EN[t.m]} ${t.y}`;
+  const setB=(p,t,pl)=>{p._b=t;p.birth={date:ds(t),place:pl}};
+  const setD=(p,t,pl)=>{if(!t||t.y>2024){p.death={date:'',place:''};p.living=true;return}p._d=t;p.death={date:ds(t),place:pl}};
+  const marry=(a,b,t,pl)=>{a.spouses.push({id:b.id,date:ds(t),place:pl});b.spouses.push({id:a.id,date:ds(t),place:pl});a._m=b._m={t,pl,h:a.sex==='M'?a:b,w:a.sex==='M'?b:a}};
+  const BY=[0];for(let g=1;g<=19;g++)BY[g]=Math.round(1521+(g-1)*26.4)+(g>1?int(-1,1):0);
+  const spouseFor=(era,mt,pl)=>{const sex='F',y=mt.y-int(19,26);const bp=era==='us'?pl:`${pick(R[era].towns)}, ${R[era].reg}`;
+    const w=mk({given:given(era,y,sex),surname:pick(R[era].sur),sex});setB(w,rd(y),bp);w._fn=given(era,y-28,'M');w._mn=given(era,y-26,'F');w._era=eraOf(bp);return w};
+  const line=[];let fa=null,mo=null;
+  for(let g=1;g<=19;g++){
+    const [pl,era,sur]=LINE[g-1];
+    const p=mk({given:given(era,BY[g],'M'),surname:sur,sex:'M',father:fa?.id||null,mother:mo?.id||null,occupation:occOf(era,BY[g]+25)});
+    setB(p,rd(BY[g]),pl);p._era=era;p._g=g;p._fn=fa?.given||given(era,BY[g]-30,'M');p._mn=mo?.given||given(era,BY[g]-28,'F');line.push(p);
+    if(g<19){const [npl,nera]=LINE[g];const mt=rd(BY[g+1]-int(1,3));const w=spouseFor(nera,mt,npl);marry(p,w,mt,npl);
+      const sibs=[];const n=BY[g+1]<1900?int(1,4):int(0,2);
+      for(let i=0;i<n;i++){let y=mt.y+int(1,16);if(y===BY[g+1])y++;const sx=chance(.5)?'M':'F';
+        let bpl=npl;if(g===13&&y>1868)bpl=PATERSON;
+        const c=mk({given:given(eraOf(bpl),y,sx),surname:LINE[g][2],sex:sx,father:p.id,mother:w.id});setB(c,rd(y),bpl);c._era=eraOf(bpl);c._fn=p.given;c._mn=w.given;
+        const young=chance(y<1850?.3:y<1920?.1:0);
+        if(young)setD(c,rd(y+int(0,5)),bpl);else{const dyr=y+int(45,88);setD(c,dyr>2024||y>1945&&chance(.8)?null:rd(dyr),g===13?PATERSON:bpl);if(y>1945&&!c._d){c.death={date:'',place:''};c.living=true}}
+        c._young=young;sibs.push(c)}
+      p._sibsOfNext=sibs;fa=p;mo=w;
+      const last=Math.max(BY[g+1],...sibs.map(c=>c._b.y));
+      w._dmin=last+1;
+    }
+  }
+  // deaths for line and wives
+  line.forEach((p,i)=>{const g=i+1;if(g>=18){p.living=true;return}
+    const dpl=g===13?PATERSON:LINE[g]?.[0]||LINE[g-1][0];
+    let y=Math.max(p._b.y+int(52,82),(BY[g+1]||0)+int(4,12));if(g===13)y=Math.max(y,1881);if(g===17)y=2019;
+    setD(p,rd(y),dpl);
+    const w=p.spouses[0]&&people[p.spouses[0].id];if(w){let wy=Math.max(w._b.y+int(45,86),w._dmin||0);if(g>=16&&wy>2018)wy=null;setD(w,wy?rd(wy):null,g===13?PATERSON:dpl)}});
+  // side branches
+  const branch=(par,levels,pl,sur)=>{if(levels<=0||par._young||!par._b)return;const era=eraOf(pl);const mt=rd(par._b.y+int(21,28));if(mt.y>2018)return;
+    const sp=spouseFor(era,mt,pl);if(par.sex==='F')sp.sex='M',sp.given=given(era,sp._b.y,'M'),sp.surname=pick(R[era].sur);marry(par,sp,mt,pl);
+    const dyr=sp._b.y+int(55,85);setD(sp,dyr>2024?null:rd(dyr),pl);
+    const husband=par.sex==='M'?par:sp;const wife=par.sex==='M'?sp:par;const csur=husband.surname;
+    const n=int(2,3);for(let i=0;i<n;i++){const y=mt.y+1+i*int(2,3);const sx=chance(.5)?'M':'F';const c=mk({given:given(era,y,sx),surname:csur,sex:sx,father:husband.id,mother:wife.id});setB(c,rd(y),pl);c._era=era;c._fn=husband.given;c._mn=wife.given;
+      const d2=y+int(50,88);setD(c,d2>2024||(y>1945&&chance(.8))?null:rd(d2),pl);if(i===0)branch(c,levels-1,pl,csur)}};
+  const s7=line[6]._sibsOfNext.find(c=>!c._young&&c._b.y<c._b.y+1);if(s7)branch(s7,1,LINE[7][0],'Kalwer');
+  const s13=line[12]._sibsOfNext.filter(c=>!c._young);if(s13[0]){s13[0].sex='M';s13[0].given=given('nl',s13[0]._b.y,'M');branch(s13[0],2,PATERSON,'Calver')}
+  // notes
+  const L=i=>line[i-1];
+  L(1).notes='Earliest known ancestor. Named in the 1548 tax roll of Pieve di Cadore with a house, a stable and meadows on the slopes above the Piave.';
+  L(6).notes='Left Cadore for Chur around '+(L(7)._b.y-3)+', probably with the timber trade that floated logs north over the passes. Chur records spell the name Kalwer.';
+  L(8).notes='Admitted as a citizen of Lindau, where the family worked as tanners on the lake shore.';
+  L(10).notes='Moved to Leiden and was admitted to the city as a burgher; the name settles into Dutch as Kalver.';
+  L(13).notes=`Emigrated from Rotterdam to New York in 1868 with his wife and young son, settling among Dutch silk weavers in Paterson. Naturalized in 1874 as ${L(13).given.replace('Pieter','Peter')} Calver.`;
+  L(14).notes='Arrived in America at age four. Every record after 1874 uses the spelling Calver.';
+  L(18).notes='Living. Records for living people are kept private.';L(19).notes='Living. Records for living people are kept private.';
+  // ---------- documents ----------
+  const D2=o=>{const id='d'+(++nd);docs[id]=Object.assign({id,title:'',type:'',date:'',place:'',lang:'',repo:'',original:'',translation:'',notes:'',people:[],image:''},o);return docs[id]};
+  const LAT={Zuane:'Ioannes',Antonio:'Antonius',Piero:'Petrus',Bortolo:'Bartholomaeus',Vettor:'Victor',Domenego:'Dominicus',Iseppo:'Iosephus',Tita:'Ioannes Baptista','Nicolò':'Nicolaus',Osvaldo:'Osvaldus',Catarina:'Catharina',Domenega:'Dominica',Zuana:'Ioanna',Orsola:'Ursula',Marieta:'Maria',Agnese:'Agnes',Anzola:'Angela',Menega:'Dominica'};
+  const la=n=>LAT[n]||n;const gen=n=>n.split(' ').map(w=>w.replace(/us$/,'i').replace(/a$/,'ae').replace(/or$/,'oris').replace(/es$/,'is')).join(' ');
+  const priest=()=>{const g=pick(R.it.m),s=pick(R.it.sur);return{la:`presbyterum ${la(g)} ${s}, curatum`,en:`Father ${g} ${s}, curate`}};
+  const T=pl=>town(pl);
+  const kid=(p,lang)=>({la:p.sex==='M'?'filius':'filia',de:p.sex==='M'?'Sohn':'Tochter',nl:p.sex==='M'?'zoon':'dochter',en:p.sex==='M'?'son':'daughter'})[lang];
+  const age=(p,y)=>y-p._b.y;
+  const notary=()=>`${pick(R.it.m)} ${pick(R.it.sur)}`;
+  const LOCS=['Col de Rosa','Pra de Sora','Val de Ru','Somprade','Costa Longa','Pian del Lares'];
+  // births
+  Object.values(people).forEach(p=>{if(!p._b)return;const t=p._b,pl=p.birth.place,era=eraOf(pl);const f=p._fn,m=p._mn,sur=p.surname;
+    const ppl=[p.id,p.father,p.mother].filter(Boolean);
+    if(era==='it'&&t.y>=1564){const d2=Math.min(28,t.d+int(0,2)),pr=priest();const g1=`${pick(R.it.m)} ${pick(R.it.sur)}`,g2=`${pick(R.it.f)} ${pick(R.it.sur)}`;
+      D2({title:`Baptism of ${p.given} ${sur}`,type:'Baptism',lang:'Latin',date:`${d2} ${EN[t.m]} ${t.y}`,place:pl,repo:`Archivio parrocchiale di ${T(pl)}, Liber baptizatorum, f. ${int(4,180)}`,people:ppl,
+        original:`Die ${d2} ${MO.la[t.m]} ${t.y}. ${la(p.given)} ${kid(p,'la')} ${gen(la(f))} ${sur} et ${gen(la(m))} eius uxoris legitimae, ${p.sex==='M'?'natus':'nata'} die ${t.d} eiusdem, ${p.sex==='M'?'baptizatus':'baptizata'} fuit per me ${priest().la}. Patrini fuerunt ${la(g1.split(' ')[0])} ${g1.split(' ').slice(1).join(' ')} et ${la(g2.split(' ')[0])} ${g2.split(' ').slice(1).join(' ')}.`,
+        translation:`On ${d2} ${EN[t.m]} ${t.y}, ${p.given} (in Latin, ${la(p.given)}), ${kid(p,'en')} of ${f} ${sur} and of ${m}, his lawful wife, born on the ${ord(t.d)} of the same month, was baptized by me, ${pr.en}. The godparents were ${g1} and ${g2}.`})}
+    if(era==='ch'||era==='de'){const d2=Math.min(28,t.d+int(0,1));const g1=`${pick(R[era].m)} ${pick(R[era].sur)}`;
+      D2({title:`Baptism of ${p.given} ${sur}`,type:'Baptism',lang:'German',date:`${d2} ${EN[t.m]} ${t.y}`,place:pl,repo:era==='ch'?`Kirchenbuch Chur, Taufen ${t.y}`:`Stadtarchiv Lindau, Taufbuch St. Stephan ${t.y}`,people:ppl,
+        original:`Den ${d2}. ${MO.de[t.m]} ${t.y} ist getauft worden ${p.given}, des ehrsamen ${f} ${sur}${p.father&&people[p.father].occupation?', '+({tanner:'Weißgerbers','timber dealer':'Holzhändlers',carpenter:'Zimmermanns',miller:'Müllers','leather dealer':'Lederhändlers',boatman:'Schiffmanns',cooper:'Küfers'}[people[p.father].occupation]||'Bürgers'):''} und der ${m} ehelich erzeugte${p.sex==='M'?'r':''} ${kid(p,'de')}. Gevatter: ${g1}.`,
+        translation:`On ${d2} ${EN[t.m]} ${t.y} was baptized ${p.given}, lawful ${kid(p,'en')} of the respectable ${f} ${sur}${p.father&&people[p.father].occupation?', '+people[p.father].occupation:''}, and of ${m}. Godparent: ${g1}.`})}
+    if(era==='nl'&&t.y<1811){const d2=Math.min(28,t.d+int(1,6));const w1=`${pick(R.nl.f)} ${pick(R.nl.sur)}`;
+      D2({title:`Baptism of ${p.given} ${sur}`,type:'Baptism',lang:'Dutch',date:`${d2} ${EN[t.m]} ${t.y}`,place:pl,repo:`Erfgoed Leiden, DTB Doopboek ${T(pl)}, ${t.y}`,people:ppl,
+        original:`Den ${d2} ${MO.nl[t.m]} ${t.y}. Vader ${f} ${sur}, moeder ${m}. Kind ${p.given}. Getuige ${w1}.`,
+        translation:`${d2} ${EN[t.m]} ${t.y}. Father ${f} ${sur}, mother ${m}. Child ${p.given}. Witness ${w1}.`})}
+    if(era==='nl'&&t.y>=1811){const fp=p.father&&people[p.father];const fa2=fp?age(fp,t.y):int(24,40);const tod=pick(['des morgens ten zes ure','des avonds ten negen ure','des middags ten twaalf ure','des nachts ten twee ure']);const todEn={'des morgens ten zes ure':'at six in the morning','des avonds ten negen ure':'at nine in the evening','des middags ten twaalf ure':'at noon','des nachts ten twee ure':'at two in the night'}[tod];const dd=Math.min(28,t.d+int(1,2));const w1=`${pick(R.nl.m)} ${pick(R.nl.sur)}`,w2=`${pick(R.nl.m)} ${pick(R.nl.sur)}`;
+      D2({title:`Birth record of ${p.given} ${sur}`,type:'Birth record',lang:'Dutch',date:`${dd} ${EN[t.m]} ${t.y}`,place:pl,repo:`Burgerlijke Stand ${T(pl)}, geboorten ${t.y}, akte ${int(12,1400)}`,people:ppl,
+        original:`Heden den ${dd} ${MO.nl[t.m]} ${t.y} is voor ons, ambtenaar van den burgerlijken stand der gemeente ${T(pl)}, verschenen ${f} ${sur}, oud ${fa2} jaren, ${({'wool comber':'wolkammer',weaver:'wever',dyer:'verver','dock worker':'havenarbeider',cooper:'kuiper'})[fp?.occupation]||'arbeider'}, wonende alhier, dewelke ons heeft verklaard dat op den ${t.d} dezer maand, ${tod}, uit hem comparant en zijne huisvrouw ${m} is geboren een kind van het ${p.sex==='M'?'mannelijk':'vrouwelijk'} geslacht, hetwelk hij verklaarde te noemen ${p.given}. In tegenwoordigheid van ${w1} en ${w2}, getuigen.`,
+        translation:`Today, ${dd} ${EN[t.m]} ${t.y}, there appeared before us, civil registrar of the municipality of ${T(pl)}, ${f} ${sur}, aged ${fa2}, ${fp?.occupation||'labourer'}, living here, who declared to us that on the ${ord(t.d)} of this month, ${todEn}, his wife ${m} gave birth to a child of the ${p.sex==='M'?'male':'female'} sex, whom he declared he would name ${p.given}. In the presence of ${w1} and ${w2}, witnesses.`})}
+    if(era==='us'&&t.y>=1910&&!p.living){const st=pl.split(',').slice(-2,-1)[0].trim();
+      D2({title:`Birth certificate of ${p.given} ${sur}`,type:'Birth record',lang:'English',date:ds(t),place:pl,repo:`${st} Department of Health, birth certificate no. ${int(10000,99999)}`,people:ppl,
+        original:`STATE OF ${st.toUpperCase()} · CERTIFICATE OF BIRTH\nPlace of birth: ${T(pl)}\nFull name of child: ${p.given} ${sur}\nSex: ${p.sex==='M'?'Male':'Female'}\nDate of birth: ${ds(t)}\nFather: ${f} ${sur}\nMother's maiden name: ${m} ${p.mother?people[p.mother].surname:''}\nLegitimate: Yes`})}
+  });
+  // marriages
+  const seenM=new Set();
+  Object.values(people).forEach(p=>{const m=p._m;if(!m||seenM.has(m.h.id))return;seenM.add(m.h.id);const {t,pl,h,w}=m,era=eraOf(pl);const ppl=[h.id,w.id];
+    if(era==='it'&&t.y>=1564){const pr=priest(),w1=`${pick(R.it.m)} ${pick(R.it.sur)}`,w2=`${pick(R.it.m)} ${pick(R.it.sur)}`;
+      D2({title:`Marriage of ${h.given} ${h.surname} and ${w.given} ${w.surname}`,type:'Marriage',lang:'Latin',date:ds(t),place:pl,repo:`Archivio parrocchiale di ${T(pl)}, Liber matrimoniorum`,people:ppl,
+        original:`Die ${t.d} ${MO.la[t.m]} ${t.y}. Tribus denunciationibus praemissis inter missarum solemnia, nulloque detecto impedimento, ${la(h.given)} ${h.surname} filius ${gen(la(h._fn))} et ${la(w.given)} filia ${gen(la(w._fn))} ${w.surname} de ${T(w.birth.place)} in matrimonium coniuncti sunt per verba de praesenti coram me ${pr.la}. Testes: ${w1}, ${w2}.`,
+        translation:`On ${t.d} ${EN[t.m]} ${t.y}, the three banns having been read during solemn Mass and no impediment found, ${h.given} ${h.surname}, son of ${h._fn}, and ${w.given}, daughter of ${w._fn} ${w.surname} of ${T(w.birth.place)}, were joined in marriage by words of present consent before me, ${pr.en}. Witnesses: ${w1}, ${w2}.`})}
+    if(era==='it'&&t.y<1564){const n=notary(),duc=int(40,160);
+      D2({title:`Dowry contract for ${w.given} ${w.surname}`,type:'Notarial deed',lang:'Italian',date:ds(t),place:pl,repo:`Archivio di Stato di Belluno, Notai di Cadore, b. ${int(3,40)}, notaio ${n}`,people:ppl,
+        original:`In Christi nomine amen. Anno ${t.y}, indizione ${(t.y+3)%15||15}, addì ${t.d} ${MO.it[t.m]}, in ${T(pl)}, nella stua della casa di ${w._fn} ${w.surname}. Ivi il detto ${w._fn} promise di dare in dote a ${h.given} di ${h._fn} ${h.surname} per ${w.given} sua figlia, futura sposa, ducati ${duc}, una vacca da latte, un letto fornito e una cassa di larice con i suoi panni, da pagarsi entro la festa di San Martino. Rogato io ${n}, notaio.`,
+        translation:`In the name of Christ, amen. In the year ${t.y}, indiction ${(t.y+3)%15||15}, on ${t.d} ${EN[t.m]}, in ${T(pl)}, in the heated room of the house of ${w._fn} ${w.surname}. There the said ${w._fn} promised to give as dowry to ${h.given}, son of ${h._fn} ${h.surname}, for ${w.given}, his daughter and the future bride, ${duc} ducats, one milk cow, a furnished bed and a larch chest with her linens, to be paid by the feast of Saint Martin. Drawn up by me, ${n}, notary.`})}
+    if(era==='ch'||era==='de'){
+      D2({title:`Marriage of ${h.given} ${h.surname} and ${w.given} ${w.surname}`,type:'Marriage',lang:'German',date:ds(t),place:pl,repo:era==='ch'?`Kirchenbuch Chur, Ehen ${t.y}`:`Stadtarchiv Lindau, Ehebuch ${t.y}`,people:ppl,
+        original:`Den ${t.d}. ${MO.de[t.m]} ${t.y} sind nach dreimaliger Verkündigung ehelich copuliert worden der ehrsame ${h.given} ${h.surname}, ${({tanner:'Weißgerber','timber dealer':'Holzhändler',carpenter:'Zimmermann',miller:'Müller','leather dealer':'Lederhändler',boatman:'Schiffmann',cooper:'Küfer',woodcutter:'Holzhauer','timber merchant':'Holzhändler',sawyer:'Säger',carter:'Fuhrmann',smith:'Schmied'})[h.occupation]||'Bürger'}, des ${h._fn} ${h.surname} ehelicher Sohn, und die tugendsame Jungfrau ${w.given} ${w.surname}, des ${w._fn} ${w.surname} von ${T(w.birth.place)} eheliche Tochter.`,
+        translation:`On ${t.d} ${EN[t.m]} ${t.y}, after the banns had been read three times, the respectable ${h.given} ${h.surname}, ${h.occupation}, lawful son of ${h._fn} ${h.surname}, and the virtuous maiden ${w.given} ${w.surname}, lawful daughter of ${w._fn} ${w.surname} of ${T(w.birth.place)}, were joined in marriage.`})}
+    if(era==='nl'&&t.y<1811){const st=pick(['Hooigracht','Oude Vest','Haarlemmerstraat','Breestraat','Langebrug']);
+      D2({title:`Intended marriage of ${h.given} ${h.surname} and ${w.given} ${w.surname}`,type:'Marriage',lang:'Dutch',date:ds(t),place:pl,repo:`Erfgoed Leiden, DTB Ondertrouw ${t.y}`,people:ppl,
+        original:`Den ${t.d} ${MO.nl[t.m]} ${t.y} ondertrouwd: ${h.given} ${h.surname}, j.m. van ${T(h.birth.place)}, ${({'wool comber':'wolkammer',weaver:'wever',dyer:'verver',tanner:'leertouwer',cooper:'kuiper','leather dealer':'leerkoper',boatman:'schipper'})[h.occupation]||'arbeider'}, wonende op de ${st}, geassisteerd met ${pick(R.nl.m)} ${pick(R.nl.sur)}, zijn bekende; en ${w.given} ${w.surname}, j.d. van ${T(w.birth.place)}, wonende als voren, geassisteerd met haar vader ${w._fn} ${w.surname}.`,
+        translation:`Registered for marriage on ${t.d} ${EN[t.m]} ${t.y}: ${h.given} ${h.surname}, bachelor, of ${T(h.birth.place)}, ${h.occupation}, living on the ${st}, accompanied by an acquaintance; and ${w.given} ${w.surname}, spinster, of ${T(w.birth.place)}, living at the same address, accompanied by her father ${w._fn} ${w.surname}.`})}
+    if(era==='nl'&&t.y>=1811){const ha=age(h,t.y),wa=age(w,t.y);
+      D2({title:`Marriage record of ${h.given} ${h.surname} and ${w.given} ${w.surname}`,type:'Marriage',lang:'Dutch',date:ds(t),place:pl,repo:`Burgerlijke Stand ${T(pl)}, huwelijken ${t.y}, akte ${int(5,600)}`,people:ppl,
+        original:`Heden den ${t.d} ${MO.nl[t.m]} ${t.y} zijn voor ons, ambtenaar van den burgerlijken stand der gemeente ${T(pl)}, verschenen ${h.given} ${h.surname}, oud ${ha} jaren, ${({'wool comber':'wolkammer',weaver:'wever',dyer:'verver','dock worker':'havenarbeider',cooper:'kuiper'})[h.occupation]||'arbeider'}, geboren te ${T(h.birth.place)}, meerderjarige zoon van ${h._fn} ${h.surname} en ${h._mn}; en ${w.given} ${w.surname}, oud ${wa} jaren, zonder beroep, geboren te ${T(w.birth.place)}, dochter van ${w._fn} ${w.surname} en ${w._mn}. Welke comparanten ons hebben verzocht over te gaan tot de voltrekking van hun voorgenomen huwelijk, waarvan de afkondigingen zonder stuiting zijn geschied. Waarna wij hen in den echt vereenigd hebben verklaard.`,
+        translation:`Today, ${t.d} ${EN[t.m]} ${t.y}, there appeared before us, civil registrar of the municipality of ${T(pl)}, ${h.given} ${h.surname}, aged ${ha}, ${h.occupation}, born in ${T(h.birth.place)}, adult son of ${h._fn} ${h.surname} and ${h._mn}; and ${w.given} ${w.surname}, aged ${wa}, without occupation, born in ${T(w.birth.place)}, daughter of ${w._fn} ${w.surname} and ${w._mn}. They asked us to perform their intended marriage, the banns for which were published without objection, after which we declared them united in matrimony.`})}
+    if(era==='us'){const off=pick(['Rev. J. Vander Meulen','Rev. A. Hoekstra','Rev. Thomas Price','Judge H. Walsh','Rev. M. Larsen']);
+      D2({title:`Marriage certificate of ${h.given} ${h.surname} and ${w.given} ${w.surname}`,type:'Marriage',lang:'English',date:ds(t),place:pl,repo:`${pl.split(',')[1].trim()} Clerk, marriage records ${t.y}`,people:ppl,
+        original:`This certifies that ${h.given} ${h.surname} of ${T(pl)}, aged ${age(h,t.y)}, and ${w.given} ${w.surname} of ${T(w.birth.place)}, aged ${age(w,t.y)}, were united by me in the bonds of matrimony at ${T(pl)} on the ${ord(t.d)} day of ${EN[t.m]}, ${t.y}.\nWitnesses: ${pick(USN[1][1])} ${pick(R.us.sur)}, ${pick(USN[1][2])} ${pick(R.us.sur)}\nOfficiant: ${off}`})}
+  });
+  // deaths
+  Object.values(people).forEach(p=>{if(!p._d)return;const t=p._d,pl=p.death.place,era=eraOf(pl);const a=age(p,t.y);const ppl=[p.id];const sp=p.spouses[0]&&people[p.spouses[0].id];
+    if(era==='it'&&t.y>=1600){const pr=priest();
+      D2({title:`Burial of ${p.given} ${p.surname}`,type:'Burial',lang:'Latin',date:ds(t),place:pl,repo:`Archivio parrocchiale di ${T(pl)}, Liber defunctorum`,people:ppl,
+        original:a<6?`Die ${t.d} ${MO.la[t.m]} ${t.y}. ${la(p.given)} ${p.sex==='M'?'infans':'infans'} ${gen(la(p._fn))} ${p.surname}, ${p.sex==='M'?'annorum':'annorum'} ${a||'unius'}, ${p.sex==='M'?'sepultus':'sepulta'} est in coemeterio huius ecclesiae.`:`Die ${t.d} ${MO.la[t.m]} ${t.y}. ${la(p.given)} ${p.surname}${sp?(p.sex==='M'?' maritus ':' uxor ')+la(sp.given):''}, aetatis suae annorum ${a} circiter, omnibus sacramentis ${p.sex==='M'?'munitus':'munita'}, animam Deo reddidit; cuius corpus sepultum est in coemeterio huius ecclesiae per me ${pr.la}.`,
+        translation:a<6?`On ${t.d} ${EN[t.m]} ${t.y}, ${p.given}, the infant child of ${p._fn} ${p.surname}, aged ${a||'one'}, was buried in the churchyard of this church.`:`On ${t.d} ${EN[t.m]} ${t.y}, ${p.given} ${p.surname}${sp?(p.sex==='M'?', husband of ':', wife of ')+sp.given:''}, about ${a} years of age, fortified with all the sacraments, gave back the soul to God; the body was buried in the churchyard of this church by me, ${pr.en}.`})}
+    if(era==='it'&&t.y<1600&&p.sex==='M'&&a>20){const n=notary(),loc=pick(LOCS),son=Object.values(people).find(c=>c.father===p.id&&!c._young);
+      D2({title:`Will of ${p.given} ${p.surname}`,type:'Will',lang:'Italian',date:ds({y:t.y,m:Math.max(0,t.m-1),d:t.d}),place:pl,repo:`Archivio di Stato di Belluno, Notai di Cadore, b. ${int(3,40)}, notaio ${n}`,people:[p.id,...(son?[son.id]:[]),...(sp?[sp.id]:[])],
+        original:`In Christi nomine amen. Anno ${t.y}, indizione ${(t.y+3)%15||15}. ${p.given} quondam ${p._fn} ${p.surname} di ${T(pl)}, sano per la grazia di Dio di mente e d'intelletto benché infermo del corpo, temendo il giudizio divino, fa il suo ultimo testamento. Raccomanda l'anima a Dio onnipotente e alla gloriosa Vergine Maria, e vuole essere sepolto presso la chiesa di Santa Maria della Pieve. Lascia a ${son?son.given:'i suoi figli'} la casa con la stalla e i prati in luogo detto ${loc}${sp?`, e a ${sp.given} sua consorte l'usufrutto vita natural durante, finché vivrà vedova`:''}. Rogato io ${n}, notaio.`,
+        translation:`In the name of Christ, amen. In the year ${t.y}, indiction ${(t.y+3)%15||15}. ${p.given}, son of the late ${p._fn} ${p.surname} of ${T(pl)}, sound by the grace of God in mind and understanding though sick in body, fearing divine judgement, makes his last will. He commends his soul to Almighty God and to the glorious Virgin Mary, and wishes to be buried at the church of Santa Maria della Pieve. He leaves to ${son?son.given:'his sons'} the house with the stable and the meadows at the place called ${loc}${sp?`, and to ${sp.given}, his wife, the use of them for her natural life, so long as she remains a widow`:''}. Drawn up by me, ${n}, notary.`})}
+    if(era==='ch'||era==='de'){
+      D2({title:`Burial of ${p.given} ${p.surname}`,type:'Burial',lang:'German',date:ds(t),place:pl,repo:era==='ch'?`Kirchenbuch Chur, Tote ${t.y}`:`Stadtarchiv Lindau, Totenbuch ${t.y}`,people:ppl,
+        original:a<6?`Den ${t.d}. ${MO.de[t.m]} ${t.y} ist begraben worden ${p.given}, des ${p._fn} ${p.surname} ${p.sex==='M'?'Söhnlein':'Töchterlein'}, seines Alters ${a||'ein halb'} Jahr.`:`Den ${t.d}. ${MO.de[t.m]} ${t.y} ist christlich zur Erde bestattet worden ${p.sex==='M'?'der ehrsame':'die ehrsame'} ${p.given} ${p.surname}${sp?(p.sex==='M'?', Ehemann der ':', Ehefrau des ')+sp.given+' '+sp.surname:''}, seines Alters ${a} Jahr.`,
+        translation:a<6?`On ${t.d} ${EN[t.m]} ${t.y} was buried ${p.given}, little ${kid(p,'en')} of ${p._fn} ${p.surname}, aged ${a||'half a'} year${a===1?'':'s'}.`:`On ${t.d} ${EN[t.m]} ${t.y} the respectable ${p.given} ${p.surname}${sp?(p.sex==='M'?', husband of ':', wife of ')+sp.given+' '+sp.surname:''} was given Christian burial, aged ${a} years.`})}
+    if(era==='nl'&&t.y<1811){
+      D2({title:`Burial of ${p.given} ${p.surname}`,type:'Burial',lang:'Dutch',date:ds(t),place:pl,repo:`Erfgoed Leiden, DTB Begraafboek Pieterskerk ${t.y}`,people:ppl,
+        original:a<6?`Den ${t.d} ${MO.nl[t.m]} ${t.y} begraven een kind van ${p._fn} ${p.surname}, genaamd ${p.given}, oud ${a||'een half'} jaar. Pro Deo.`:`Den ${t.d} ${MO.nl[t.m]} ${t.y} begraven ${p.given} ${p.surname}${sp?(p.sex==='M'?', man van ':', huisvrouw van ')+sp.given+' '+sp.surname:''}, oud ${a} jaren, laat na meerderjarige kinderen.`,
+        translation:a<6?`Buried ${t.d} ${EN[t.m]} ${t.y}: a child of ${p._fn} ${p.surname}, named ${p.given}, aged ${a||'half a'} year${a===1?'':'s'}. Free of charge.`:`Buried ${t.d} ${EN[t.m]} ${t.y}: ${p.given} ${p.surname}${sp?(p.sex==='M'?', husband of ':', wife of ')+sp.given+' '+sp.surname:''}, aged ${a}, leaving adult children.`})}
+    if(era==='nl'&&t.y>=1811){const w1=`${pick(R.nl.m)} ${pick(R.nl.sur)}`,w2=`${pick(R.nl.m)} ${pick(R.nl.sur)}`,dd=Math.min(28,t.d+1);
+      D2({title:`Death record of ${p.given} ${p.surname}`,type:'Death record',lang:'Dutch',date:ds(t),place:pl,repo:`Burgerlijke Stand ${T(pl)}, overlijden ${t.y}, akte ${int(10,2000)}`,people:ppl,
+        original:`Heden den ${dd} ${MO.nl[t.m]} ${t.y} zijn voor ons, ambtenaar van den burgerlijken stand der gemeente ${T(pl)}, verschenen ${w1} en ${w2}, beiden meerderjarig en wonende alhier, welke ons hebben verklaard dat op den ${t.d} dezer maand is overleden ${p.given} ${p.surname}, oud ${a} jaren, geboren te ${T(p.birth.place)}, ${a<16?`${kid(p,'nl')} van ${p._fn} ${p.surname} en ${p._mn}`:sp?(p.sex==='M'?'echtgenoot van ':'echtgenoote van ')+sp.given+' '+sp.surname:'ongehuwd'}.`,
+        translation:`Today, ${dd} ${EN[t.m]} ${t.y}, there appeared before us, civil registrar of the municipality of ${T(pl)}, ${w1} and ${w2}, both adults living here, who declared to us that on the ${ord(t.d)} of this month ${p.given} ${p.surname} died, aged ${a}, born in ${T(p.birth.place)}, ${a<16?`${kid(p,'en')} of ${p._fn} ${p.surname} and ${p._mn}`:sp?(p.sex==='M'?'husband of ':'wife of ')+sp.given+' '+sp.surname:'unmarried'}.`})}
+    if(era==='us'&&t.y>=1895&&a>15){const kids=Object.values(people).filter(c=>(c.father===p.id||c.mother===p.id)&&!c._young&&(!c._d||c._d.y>t.y));const city=T(pl);
+      const surv=[sp&&(!sp._d||sp._d.y>t.y)?`${p.sex==='M'?'his wife':'her husband'}, ${sp.given}`:'',kids.length?`${kids.length===1?(p.sex==='M'?'his':'her')+' '+(kids[0].sex==='M'?'son':'daughter'):(p.sex==='M'?'his':'her')+' children'}, ${kids.map(c=>c.given+(c.sex==='F'&&c.spouses[0]?' '+people[c.spouses[0].id].surname:'')).join(', ')}`:''].filter(Boolean).join('; ');
+      D2({title:`Obituary of ${p.given} ${p.surname}`,type:'Obituary',lang:'English',date:ds({y:t.y,m:t.m,d:Math.min(28,t.d+2)}),place:pl,repo:`Newspaper clipping, ${city}`,people:[p.id,...kids.map(c=>c.id),...(sp?[sp.id]:[])],
+        original:`${p.given.toUpperCase()} ${p.surname.toUpperCase()}\n${p.given} ${p.surname}, ${a}, of ${city}, died ${ds(t)}. ${p.sex==='M'?'He':'She'} was born in ${T(p.birth.place)}${/USA/.test(p.birth.place)?'':', '+country(p.birth.place).replace('USA','')} on ${ds(p._b)}${p.occupation&&p.sex==='M'?` and worked for many years as a ${p.occupation}`:''}. ${surv?`${p.sex==='M'?'He':'She'} is survived by ${surv}.`:''} Services will be held at the ${pick(['First Reformed','Second Christian Reformed','Westminster Presbyterian','St. Paul\'s'])} Church.`});
+      if(t.y>=1910){const st=pl.split(',').slice(-2,-1)[0].trim();
+        D2({title:`Death certificate of ${p.given} ${p.surname}`,type:'Death record',lang:'English',date:ds(t),place:pl,repo:`${st} Department of Health, death certificate no. ${int(1000,99999)}`,people:ppl,
+          original:`STATE OF ${st.toUpperCase()} · CERTIFICATE OF DEATH\nName of deceased: ${p.given} ${p.surname}\nPlace of death: ${city}\nDate of death: ${ds(t)}\nAge: ${a} years\nBirthplace: ${p.birth.place}\nFather: ${p._fn} ${p.father?people[p.father].surname:''}\nMother: ${p._mn}\nCause of death: ${pick(['heart disease','pneumonia','stroke','cancer','old age'])}`})}}
+  });
+  // extras: tax rolls, notarial deeds, permits, citizenship, emigration, census, letters, draft cards
+  [1548,1575].forEach((y,i)=>{const h=L(1+i);const sons=Object.values(people).filter(c=>c.father===h.id&&c._b.y<y);const w=h.spouses[0]&&people[h.spouses[0].id];const loc=pick(LOCS),camp=int(2,9),bocche=1+(w?1:0)+sons.length,lire=int(8,40),sol=int(0,19);
+    D2({title:`Tax roll entry for ${h.given} ${h.surname}`,type:'Tax roll',lang:'Italian',date:String(y),place:h.birth.place,repo:`Archivio storico della Magnifica Comunità di Cadore, Estimi, ${y}`,people:[h.id,...(w?[w.id]:[]),...sons.map(c=>c.id)],
+      original:`Estimo della Regola di Pieve, anno ${y}.\n${h.given} de ${h._fn} ${h.surname}: una casa murata con stalla e orto in villa; prati in luogo detto ${loc}; campi ${camp}. Bocche ${bocche}. Estimo lire ${lire} soldi ${sol}.`,
+      translation:`Tax assessment of the Regola of Pieve, year ${y}.\n${h.given}, son of ${h._fn} ${h.surname}: one stone house with stable and kitchen garden in the village; meadows at the place called ${loc}; ${camp} fields. Mouths to feed: ${bocche}. Assessed at ${lire} lire ${sol} soldi.`})});
+  line.slice(0,6).forEach(p=>{if(!p._d)return;const y=p._b.y+int(28,40);if(y>=p._d.y)return;const t=rd(y),n=notary(),buyer=`${pick(R.it.m)} ${pick(R.it.sur)}`,loc=pick(LOCS),price=int(30,220);const sell=chance(.5);
+    D2({title:`Sale of a meadow at ${loc}`,type:'Notarial deed',lang:'Italian',date:ds(t),place:p.birth.place,repo:`Archivio di Stato di Belluno, Notai di Cadore, b. ${int(3,90)}, notaio ${n}`,people:[p.id],
+      original:`In Christi nomine amen. Anno ${y}, indizione ${(y+3)%15||15}, addì ${t.d} ${MO.it[t.m]}, in ${T(p.birth.place)}, sotto il portico della chiesa. Ivi ${sell?`${p.given} quondam ${p._fn} ${p.surname} ha venduto a ${buyer}`:`${buyer} ha venduto a ${p.given} quondam ${p._fn} ${p.surname}`} un pezzo di prato posto nella regola, in luogo detto ${loc}, confinante a mattina con la strada comune e a sera con i beni della chiesa, per il prezzo di lire ${price} di piccoli, che il venditore confessò d'aver ricevuto. Presenti ${notary()} e ${notary()}, testimoni.`,
+      translation:`In the name of Christ, amen. In the year ${y}, indiction ${(y+3)%15||15}, on ${t.d} ${EN[t.m]}, in ${T(p.birth.place)}, under the church portico. There ${sell?`${p.given}, son of the late ${p._fn} ${p.surname}, sold to ${buyer}`:`${buyer} sold to ${p.given}, son of the late ${p._fn} ${p.surname}`} a piece of meadow in the commune at the place called ${loc}, bordered on the east by the common road and on the west by church land, for the price of ${price} lire, which the seller acknowledged having received. Present as witnesses: two men of the village.`})});
+  {const p=L(6),y=L(7)._b.y-2,t=rd(y);D2({title:`Residence permit for ${p.given} Calvari`,type:'Permit',lang:'German',date:ds(t),place:'Chur, Graubünden, Switzerland',repo:'Stadtarchiv Chur, Ratsprotokolle',people:[p.id],
+    original:`Wir Bürgermeister und Rat der Stadt Chur bekennen hiermit, dass wir dem ehrsamen ${p.given} Calvari, genannt Kalwer, gebürtig von Domegge im Cadorischen, auf sein demütiges Anhalten bewilligt haben, als Hintersäss in unserer Stadt zu wohnen und sein Holzgewerbe zu treiben, gegen ein jährliches Hintersässgeld von zwei Gulden, solange er sich ehrlich und friedlich verhält. Geben den ${t.d}. ${MO.de[t.m]} ${y}.`,
+    translation:`We, the mayor and council of the city of Chur, hereby declare that on his humble request we have permitted the respectable ${p.given} Calvari, called Kalwer, born at Domegge in Cadore, to live in our city as a resident non-citizen and to carry on his timber trade, for an annual residence fee of two guilders, so long as he conducts himself honestly and peaceably. Given on ${t.d} ${EN[t.m]} ${y}.`,notes:'First record of the family north of the Alps, and of the spelling Kalwer.'})}
+  {const p=L(8),y=L(9)._b.y-1,t=rd(y);D2({title:`Citizenship of ${p.given} ${p.surname} in Lindau`,type:'Citizenship',lang:'German',date:ds(t),place:'Lindau, Bavaria, Germany',repo:'Stadtarchiv Lindau, Bürgerbuch',people:[p.id],
+    original:`Auf heute, den ${t.d}. ${MO.de[t.m]} ${y}, ist ${p.given} ${p.surname}, Weißgerber von Chur aus Graubünden, gegen Erlegung von vierzig Gulden zum Bürger dieser des Heiligen Römischen Reichs freien Stadt Lindau angenommen worden und hat den gewöhnlichen Bürgereid geschworen.`,
+    translation:`On this day, ${t.d} ${EN[t.m]} ${y}, ${p.given} ${p.surname}, tanner, of Chur in Graubünden, upon payment of forty guilders was admitted as a citizen of this free imperial city of Lindau of the Holy Roman Empire, and swore the customary citizen's oath.`})}
+  {const p=L(10),y=L(11)._b.y-1,t=rd(y);D2({title:`Admission of ${p.given} ${p.surname} as burgher of Leiden`,type:'Citizenship',lang:'Dutch',date:ds(t),place:'Leiden, South Holland, Netherlands',repo:'Erfgoed Leiden, Poorterboeken',people:[p.id],
+    original:`${p.given} ${p.surname}, van Lindau in Duitsland, wolkammer, is op heden ${t.d} ${MO.nl[t.m]} ${y} tot poorter dezer stad aangenomen, op vertoon van een attestatie van goed gedrag van de magistraat van Lindau, en heeft den poortereed gedaan.`,
+    translation:`${p.given} ${p.surname}, of Lindau in Germany, wool comber, was admitted today, ${t.d} ${EN[t.m]} ${y}, as a burgher of this city, on presenting a certificate of good conduct from the magistrate of Lindau, and took the burgher's oath.`})}
+  // emigration
+  const P13=L(13),W13=people[P13.spouses[0].id],kids13=Object.values(people).filter(c=>c.father===P13.id&&c._b.y<=1868&&(!c._d||c._d.y>1868));
+  D2({title:'Passenger list, SS Maasstroom, Rotterdam to New York',type:'Passenger list',lang:'English',date:'2 May 1868',place:'New York, New York, USA',repo:'National Archives, Passenger Lists of Vessels Arriving at New York, 1868, roll 297',people:[P13.id,W13.id,...kids13.map(c=>c.id)],
+    original:`DISTRICT OF THE CITY OF NEW YORK — PORT OF NEW YORK\nSteamship Maasstroom, from Rotterdam. Arrived 2 May 1868.\nName · Age · Sex · Occupation · Country · Destination\n${P13.given} Kalver · ${1868-P13._b.y} · M · weaver · Holland · New Jersey\n${W13.given} Kalver · ${1868-W13._b.y} · F · wife · Holland · New Jersey\n${kids13.map(c=>`${c.given} Kalver · ${Math.max(0,1868-c._b.y)} · ${c.sex} · child · Holland · New Jersey`).join('\n')}`,notes:'The family travelled with eleven other households from South Holland, most bound for the silk mills of Paterson.'});
+  const bro=Object.values(people).find(c=>c.father===P13.father&&c.id!==P13.id&&!c._young&&c.sex==='M'&&(!c._d||c._d.y>1869));
+  D2({title:`Letter from ${P13.given} to his ${bro?'brother':'sister'} in Rotterdam`,type:'Letter',lang:'Dutch',date:'14 November 1869',place:PATERSON,repo:'Family papers, private collection',people:[P13.id,W13.id,L(14).id,...(bro?[bro.id]:[])],
+    original:`Paterson, den 14 november 1869\n\nLieve ${bro?'broeder '+bro.given:'zuster'},\n\nUw brief van augustus hebben wij in goede gezondheid ontvangen, waarvoor onze hartelijke dank. Na eene reis van zes weken zijn wij behouden te New York aangekomen, en wij wonen nu in Paterson bij andere Hollanders. Ik werk in de zijdefabriek aan de rivier, twaalf uren daags, voor acht dollars in de week. Het is hard werken, maar wij hebben brood en kolen voor den winter. ${W13.given} maakt het goed. Onze ${L(14).given} is groot geworden en spreekt al Engels met de buurkinderen, beter dan zijn vader. Op zondag gaan wij naar de Hollandsche kerk, waar men nog in onze taal preekt.\n\nGroet moeder en de gansche familie van ons. Schrijf spoedig terug.\n\nUw liefhebbende broeder,\n${P13.given} Kalver`,
+    translation:`Paterson, 14 November 1869\n\nDear ${bro?'brother '+bro.given:'sister'},\n\nWe received your letter of August in good health, for which our heartfelt thanks. After a journey of six weeks we arrived safely in New York, and we now live in Paterson among other Hollanders. I work in the silk mill by the river, twelve hours a day, for eight dollars a week. It is hard work, but we have bread and coal for the winter. ${W13.given} is doing well. Our ${L(14).given} has grown big and already speaks English with the neighbours' children, better than his father. On Sundays we go to the Dutch church, where they still preach in our language.\n\nGive our greetings to mother and the whole family. Write back soon.\n\nYour loving brother,\n${P13.given} Kalver`});
+  D2({title:`Naturalization of ${P13.given} Kalver`,type:'Naturalization',lang:'English',date:'9 October 1874',place:PATERSON,repo:'Passaic County Court of Common Pleas, Naturalization Records, vol. 3',people:[P13.id],
+    original:`STATE OF NEW JERSEY, PASSAIC COUNTY — COURT OF COMMON PLEAS\nBe it remembered that on the 9th day of October 1874, ${P13.given} Kalver, a native of the Kingdom of the Netherlands, appeared and declared on oath that he will support the Constitution of the United States, and that he doth absolutely and entirely renounce all allegiance and fidelity to every foreign prince, potentate, state or sovereignty, and particularly to William III, King of the Netherlands. Whereupon he was admitted a citizen of the United States.\nName entered as: ${P13.given.replace('Pieter','Peter')} Calver.`,notes:'The clerk wrote the name as Calver; the family used that spelling from then on.'});
+  // census
+  const CENS=[1870,1880,1900,1910,1920,1930,1940,1950];
+  line.slice(12,17).forEach((h,i)=>{const g=13+i;const res=g===13?PATERSON:LINE[g][0];const w=h.spouses[0]&&people[h.spouses[0].id];
+    CENS.forEach(y=>{const alive=x=>x&&x._b.y<=y&&(!x._d||x._d.y>=y)&&!(x._b.y>1868&&y<x._b.y);if(!alive(h)||y<1868||h._b.y>y-21)return;
+      const kids=Object.values(people).filter(c=>c.father===h.id&&alive(c)&&y-c._b.y<20&&(c._b.y>1868||y>=1868));
+      if(!kids.length&&!(w&&alive(w)))return;
+      const bp=p=>/Netherlands/.test(p.birth.place)?'Holland':p.birth.place.split(',').slice(-2,-1)[0].trim();
+      const sur=y<1874?'Kalver':'Calver';const row=(p,rel)=>`${p.given} ${sur} | ${rel} | ${y-p._b.y} | ${bp(p)} | ${rel==='Head'?(h.occupation||''):rel==='Wife'?'keeping house':y-p._b.y>=14?(p.sex==='M'?'mill hand':'silk winder'):y-p._b.y>=6?'at school':''}`;
+      D2({title:`${y} U.S. Census, ${h.given} ${sur} household`,type:'Census',lang:'English',date:String(y),place:res,repo:`National Archives, ${y} United States Federal Census, ${res.split(',').slice(1,3).join(',').trim()}`,people:[h.id,...(w&&alive(w)?[w.id]:[]),...kids.map(c=>c.id)],
+        original:`${y} UNITED STATES CENSUS — ${res}\nEnumeration district ${int(40,400)}, dwelling ${int(1,400)}\nName | Relation | Age | Birthplace | Occupation\n${[row(h,'Head'),...(w&&alive(w)?[row(w,'Wife')]:[]),...kids.map(c=>row(c,c.sex==='M'?'Son':'Daughter'))].join('\n')}`})})});
+  {const p=L(15),y=1917,t={y,m:5,d:5};D2({title:`World War I draft registration of ${p.given} Calver`,type:'Draft card',lang:'English',date:'5 June 1917',place:p.birth.place,repo:'National Archives, WWI Selective Service Registration Cards, Passaic County',people:[p.id],
+    original:`REGISTRATION CARD\nName in full: ${p.given} Calver · Age: ${y-p._b.y}\nHome address: ${int(12,480)} ${pick(['Ellison','Market','Van Houten','Mill'])} Street, Paterson, N.J.\nDate of birth: ${ds(p._b)}\nNatural-born citizen · Born in Paterson, N.J.\nOccupation: ${p.occupation} · Employer: ${pick(['Doherty Silk Co.','Phoenix Mill','Barbour Flax Works'])}\nMarried · Height: medium · Build: slender · Eyes: blue · Hair: light`})}
+  {const p=L(16);D2({title:`World War II draft registration of ${p.given} Calver`,type:'Draft card',lang:'English',date:'16 October 1940',place:'Grand Rapids, Kent County, Michigan, USA',repo:'National Archives, WWII Draft Registration Cards, Michigan',people:[p.id],
+    original:`REGISTRATION CARD — SERIAL NUMBER ${int(100,3999)}\nName: ${p.given} Calver\nPlace of residence: ${int(100,2400)} ${pick(['Burton','Fulton','Eastern','Plainfield'])} Ave., Grand Rapids, Kent, Michigan\nAge in years: ${1940-p._b.y} · Date of birth: ${ds(p._b)} · Place of birth: Paterson, New Jersey\nEmployer: ${pick(['American Seating Co.','Berkey & Gay Furniture','Widdicomb Furniture'])}, Grand Rapids\nPerson who will always know your address: ${people[p.spouses[0].id].given} Calver (wife)`})}
+  // clean
+  Object.values(people).forEach(p=>{for(const k in p)if(k[0]==='_')delete p[k]});
+  return {meta:{name:'The Calver family',sample:true},people,docs};
+}
+
+/* ---------- views ---------- */
+const VIEWS=['tree','timeline','places','documents'];
+let view='tree';
+function setView(v,fromHash){if(!VIEWS.includes(v))v='tree';view=v;
+  VIEWS.forEach(x=>{$('v-'+x).hidden=x!==v});
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  if(!fromHash&&location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}
+  renderView();
+}
+function renderView(keep=true){if(view==='tree'){if(!T.rows.length)renderTree(false);else renderTree(keep)}if(view==='timeline')renderTimeline();if(view==='places')renderPlaces();if(view==='documents')renderDocs()}
+function renderAll(keep=true){renderHeader();T.rows=keep?T.rows:[];renderView(keep);
+  if(!$('drawer').hidden){const f=stack[stack.length-1];if(f)f()}}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)};
+addEventListener('hashchange',()=>setView(location.hash.slice(1),true));
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('lightbox').hidden){$('lightbox').hidden=true;return}if(!$('modal').hidden){$('mCancel').click();return}if(!menu.hidden){menu.hidden=true;return}if(!$('drawer').hidden)closeDrawer()});
+const roT=new ResizeObserver(()=>{if(view==='timeline')renderTimeline()});roT.observe($('tlwrap'));
+
+/* ---------- boot ---------- */
+(async()=>{
+  await DB.open();
+  const raw=await DB.get('data');
+  try{if(raw){const o=JSON.parse(raw);if(o&&o.people)D=o}}catch(e){}
+  if(!raw)D=makeSample();
+  reindex();renderHeader();
+  setView(location.hash.slice(1)||'tree',true);
+  if(!raw)save();
+})();
+}
+</script>
+</body>
+</html>

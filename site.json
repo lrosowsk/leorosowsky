@@ -11,6 +11,13 @@
 
   "projects": [
     {
+      "name": "Family Tree",
+      "description": "A family history explorer: a zoomable tree across many generations, a lifespan timeline, a migration map by place, and a document library with each record's original text beside its English translation. Imports and exports GEDCOM.",
+      "live": "https://lrosowsk.github.io/leorosowsky/family-tree/",
+      "code": "https://github.com/lrosowsk/leorosowsky/tree/main/family-tree",
+      "year": "2026"
+    },
+    {
       "name": "Training Week",
       "description": "A phone-first workout log for any training style: set up your own weekly plan or start from a template, log lifts and cardio, and see progress charts for every exercise.",
       "live": "https://lrosowsk.github.io/leorosowsky/workout/",
